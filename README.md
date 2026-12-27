@@ -2,9 +2,9 @@
 
 Keep a favorite moment from a video and choose a different time for each area you paint. Save the combination as one photo.
 
-[日本語](README.ja.md) · [Offline downloads](https://github.com/ttomohisa/htmlapps-time-brush/releases) · [Phone view](assets/screenshot-mobile.png)
+[日本語](README.ja.md) · [Offline downloads](https://github.com/ttomohisa/htmlapps-time-brush/releases) · [Phone view](assets/screenshot-mobile-en.png)
 
-![Time Brush combines a 2.50-second base photo, the lake at 0.55 seconds and the cat at 3.75 seconds](assets/screenshot.png)
+![Time Brush combines a 2.50-second base photo, the lake at 0.55 seconds and the cat at 3.75 seconds](assets/screenshot-en.png)
 
 ## Features
 
