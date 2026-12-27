@@ -326,6 +326,18 @@ async function checkVideo(page) {
     const currentName = await page.locator('#outputFilename').inputValue();
     assert.match(currentName, /-time-brush$/);
     assert.ok(await page.locator('#patchTime').isDisabled());
+    if (name === 'portrait.webm') {
+      // A seek can finish before the new frame replaces the previous surface.
+      // Cross both cuts repeatedly, including positions between frame starts.
+      for (const cs of [0, 250, 380, 160, 120, 200, 30, 210, 375, 200]) {
+        await setRange(page, '#seek', cs);
+        await result(page);
+        const color = await pixel(page, ...center);
+        const inShot = cs >= 150 && cs < 300;
+        assert.ok(inShot ? isRed(color) : isBlue(color), name + ' seek ' + cs + ' cs: ' + color);
+      }
+      console.log('Time Brush repeated seeks OK', engine, name);
+    }
     // Drag in normalized coordinates on both a wide image and a letterboxed tall image.
     await drag(page, 0.29, 0.28, 0.71, 0.72);
     assert.ok(await page.locator('#patchTime').isChecked());

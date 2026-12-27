@@ -1921,6 +1921,49 @@
         s.end = Math.max(0, Math.ceil(duration * 100) - 1);
       }
 
+      // "seeked" updates currentTime before some decoders replace the picture
+      // used by drawImage. A VideoFrame is only a timing probe: let drawImage
+      // keep handling the video's rotation, aspect ratio and colour conversion.
+      function coversTime(video, cs) {
+        if (typeof VideoFrame !== 'function') return null;
+        let frame;
+        try {
+          frame = new VideoFrame(video);
+          if (!frame.duration) return null;
+          const elapsed = cs * 10000 - frame.timestamp; // centiseconds to microseconds
+          return elapsed >= 0 && elapsed < frame.duration;
+        } catch {
+          return null;
+        } finally {
+          frame?.close();
+        }
+      }
+
+      function waitForPicture(s, cs) {
+        const { video, controller: { signal } } = s;
+        if (coversTime(video, cs)) return;
+        // Without frame timing, give the compositor a full paint cycle. Bound
+        // waits for suspended tabs and clips whose timestamps have gaps.
+        return new Promise((resolve) => {
+          let paint, ticks = 0;
+          function finish() {
+            cancelAnimationFrame(paint);
+            clearTimeout(timer);
+            signal.removeEventListener('abort', finish);
+            resolve();
+          }
+          function check() {
+            ticks++;
+            const matches = coversTime(video, cs);
+            if (matches || (matches === null && ticks >= 2)) finish();
+            else paint = requestAnimationFrame(check);
+          }
+          const timer = setTimeout(finish, 200);
+          signal.addEventListener('abort', finish, { once: true });
+          paint = requestAnimationFrame(check);
+        });
+      }
+
       async function seekVideo(s, cs) {
         const { video } = s;
         const time = cs / 100;
@@ -1929,6 +1972,8 @@
           await mediaEvent(s, 'seeked', () => {
             video.currentTime = time;
           });
+          if (!current(s)) return;
+          await waitForPicture(s, cs);
         }
         if (!current(s)) return;
         // On a cold decoder "seeked" can precede the first drawable frame.
