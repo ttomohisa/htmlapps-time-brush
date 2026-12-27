@@ -2097,20 +2097,25 @@
       // "seeked" updates currentTime before some decoders replace the picture
       // used by drawImage. A VideoFrame is only a timing probe: let drawImage
       // keep handling the video's rotation, aspect ratio and colour conversion.
-      function coversTime(s, cs) {
-        if (s.presentedTime === cs / 100) return true;
+      function frameTiming(video) {
         if (typeof VideoFrame !== 'function') return null;
         let frame;
         try {
-          frame = new VideoFrame(s.video);
-          if (!frame.duration) return null;
-          const elapsed = cs * 10000 - frame.timestamp; // centiseconds to microseconds
-          return elapsed >= 0 && elapsed < frame.duration;
+          frame = new VideoFrame(video);
+          return { timestamp: frame.timestamp, duration: frame.duration };
         } catch {
           return null;
         } finally {
           frame?.close();
         }
+      }
+
+      function coversTime(s, cs) {
+        if (s.presentedTime === cs / 100) return true;
+        const frame = frameTiming(s.video);
+        if (!frame?.duration) return null;
+        const elapsed = cs * 10000 - frame.timestamp; // centiseconds to microseconds
+        return elapsed >= 0 && elapsed < frame.duration;
       }
 
       function waitForPicture(s, cs) {
@@ -2138,17 +2143,35 @@
         });
       }
 
+      function seekTo(s, cs) {
+        s.presentedTime = null;
+        return mediaEvent(s, 'seeked', () => {
+          s.video.currentTime = cs / 100;
+        });
+      }
+
       async function seekVideo(s, cs) {
         const { video } = s;
         const time = cs / 100;
         if (video.error) throw new Error('badVideo');
         if (video.seeking || Math.abs(video.currentTime - time) > 0.00001 || video.readyState < 2) {
-          s.presentedTime = null;
-          await mediaEvent(s, 'seeked', () => {
-            video.currentTime = time;
-          });
+          const previous = time < video.currentTime && video.readyState >= 2 ? frameTiming(video) : null;
+          await seekTo(s, cs);
           if (!current(s)) return;
           await waitForPicture(s, cs);
+          // A paused decoder can acknowledge a backward seek while still
+          // presenting the old picture indefinitely. When only timestamps are
+          // available, compare them to each other (PTS can have a fixed offset).
+          // Force one fresh decode via a nearby position, ending at the exact
+          // request. Adjacent times may legitimately share the same picture.
+          if (current(s) && previous && !previous.duration &&
+              frameTiming(video)?.timestamp === previous.timestamp && s.end > 0) {
+            await seekTo(s, cs > 0 ? Math.max(0, cs - 5) : Math.min(5, s.end));
+            if (!current(s)) return;
+            await seekTo(s, cs);
+            if (!current(s)) return;
+            await waitForPicture(s, cs);
+          }
         }
         if (!current(s)) return;
         // On a cold decoder "seeked" can precede the first drawable frame.

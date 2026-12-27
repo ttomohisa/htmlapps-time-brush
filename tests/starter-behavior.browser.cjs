@@ -499,6 +499,24 @@ async function checkVideoAreas(page, { name, w, h, center, marker, patch, mobile
   if (mobile) await page.locator('[data-mobile-page-target=export]').click();
   const output = await save(page, 'CON-file.png', w, h, [center, marker, outside]);
   assert.deepEqual(output, [patch, pink, yellow], name + ' three times in one PNG');
+  if (name === 'landscape.mp4') {
+    // A paused MP4 can report the requested currentTime while still showing
+    // the last shot after a backward seek. Check the actual area and the PNG.
+    for (const cs of [314, 115, 316, 88, 392, 52]) {
+      await setRange(page, '#seek', cs);
+      await result(page);
+      const color = await pixel(page, ...marker);
+      const matches = cs >= 300
+        ? color[0] > 160 && color[1] < 80 && color[2] > 160
+        : color[0] < 70 && color[1] > 160 && color[2] < 80;
+      assert.ok(matches, name + ' area rewind ' + cs + ' cs: ' + color);
+      assert.deepEqual(await pixel(page, ...center), patch, 'rewind only affects the selected area');
+    }
+    const green = await pixel(page, ...marker);
+    const rewound = await save(page, 'CON-file.png', w, h, [center, marker, outside]);
+    assert.deepEqual(rewound, [patch, green, yellow], 'export after rewind');
+    console.log('Time Brush area rewind and PNG OK', engine, name);
+  }
   console.log('Time Brush multi-area video seeks and PNG OK', engine, name);
 }
 

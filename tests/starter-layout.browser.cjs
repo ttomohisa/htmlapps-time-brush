@@ -245,16 +245,31 @@ async function checkAreaControls(page, width, language) {
   await page.locator('#quickCat').click();
   assert.equal(await page.locator('#moments label').count(), 3, label);
   assert.equal(await page.locator('#areaMarkers span:visible').count(), 2, label);
-  const fits = (selector) => page.locator(selector).evaluateAll((elements) =>
-    document.documentElement.scrollWidth <= innerWidth && elements.length > 0 &&
-    elements.every((el) => {
-      const r = el.getBoundingClientRect();
-      return r.left >= 0 && r.right <= innerWidth && r.height >= 44 && el.scrollWidth <= el.clientWidth + 1;
-    }),
-  );
-  assert.ok(await fits('#moments label > span'), label + ' times');
+  async function checkControls(selector) {
+    // The second shortcut replaces the demo actions and reflows the time
+    // controls. Measure the painted layout, including any fallback fonts.
+    const failures = await page.locator(selector).evaluateAll(async (elements) => {
+      await document.fonts.ready;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const problems = [];
+      if (document.documentElement.scrollWidth > innerWidth) {
+        problems.push({ pageWidth: document.documentElement.scrollWidth, innerWidth });
+      }
+      if (!elements.length) problems.push('Missing controls');
+      for (const el of elements) {
+        const { left, right, height } = el.getBoundingClientRect();
+        const { clientWidth, scrollWidth } = el;
+        if (left < 0 || right > innerWidth || height < 44 || scrollWidth > clientWidth + 1) {
+          problems.push({ control: el.id || el.innerText, left, right, height, clientWidth, scrollWidth });
+        }
+      }
+      return problems;
+    });
+    assert.deepEqual(failures, [], label + ' ' + selector);
+  }
+  await checkControls('#moments label > span');
   if (mobile) await page.locator('[data-mobile-page-target=tools]').tap();
-  assert.ok(await fits('#areaPicker, #clear, .add-strokes'), label + ' tools');
+  await checkControls('#areaPicker, #clear, .add-strokes');
   await page.locator('#areaPicker').selectOption('1');
   if (mobile) await page.locator('[data-mobile-page-target=time]').tap();
   assert.ok(await page.locator('#patchTime').isChecked(), label + ' target switch');
