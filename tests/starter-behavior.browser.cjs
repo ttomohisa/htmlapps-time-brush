@@ -214,14 +214,61 @@ async function checkTouch(page) {
   assert.deepEqual(saved, changed);
 }
 
+// canPlayType() is only a hint. If an import fails, ask an independent, visible
+// video element to decode the same bytes. An app regression must fail whenever
+// the browser can read the clip. A timeout is not proof of an unsupported codec.
+async function nativeDecode(page, name) {
+  const bytes = await fs.readFile(fixture(name));
+  return page.evaluate(
+    async ({ name, data }) => {
+      const type = name.endsWith('.mp4') ? 'video/mp4' : 'video/webm';
+      const clip = new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], name, { type });
+      const url = URL.createObjectURL(clip);
+      const video = document.createElement('video');
+      video.playsInline = video.muted = video.controls = true;
+      video.preload = 'auto';
+      document.body.append(video);
+      try {
+        return await new Promise((resolve) => {
+          const done = (state, extra = {}) => {
+            clearTimeout(timer);
+            resolve({
+              state,
+              code: video.error?.code,
+              width: video.videoWidth,
+              height: video.videoHeight,
+              canPlayType: video.canPlayType(type),
+              ...extra,
+            });
+          };
+          const timer = setTimeout(() => done('timeout'), 10000);
+          video.onerror = () => done('native-error');
+          video.onloadeddata = () => {
+            video.currentTime = 2;
+          };
+          video.onseeked = () => {
+            const frame = document.createElement('canvas');
+            frame.width = video.videoWidth;
+            frame.height = video.videoHeight;
+            const g = frame.getContext('2d');
+            g.drawImage(video, 0, 0);
+            done('decoded', { color: [...g.getImageData(frame.width / 2, frame.height / 2, 1, 1).data] });
+          };
+          video.src = url;
+        });
+      } finally {
+        video.onerror = video.onloadeddata = video.onseeked = null;
+        video.removeAttribute('src');
+        video.load();
+        video.remove();
+        URL.revokeObjectURL(url);
+      }
+    },
+    { name, data: bytes.toString('base64') },
+  );
+}
+
 async function checkVideo(page) {
-  const supported = await page.evaluate(() => {
-    const video = document.createElement('video');
-    return {
-      webm: video.canPlayType('video/webm; codecs="vp8"'),
-      mp4: video.canPlayType('video/mp4; codecs="avc1.42E01E"'),
-    };
-  });
   const decoded = [];
   for (const name of ['landscape.webm', 'portrait.webm', 'landscape.mp4', 'rotated.mp4']) {
     const mobile = name === 'portrait.webm' || name === 'rotated.mp4';
@@ -248,13 +295,17 @@ async function checkVideo(page) {
     }
     await page.locator('#editor:is([data-phase=result],[data-phase=error])').waitFor({ state: 'attached' });
     if ((await page.locator('#editor').getAttribute('data-phase')) === 'error') {
-      const codec = name.split('.').pop();
+      const native = await nativeDecode(page, name);
+      const message = await page.locator('#openStatus').textContent();
+      console.log('Time Brush native decoder comparison', engine, name, JSON.stringify(native), message);
       assert.ok(
-        !supported[codec],
-        engine + ' failed advertised codec ' + name + ' ' + (await page.locator('#openStatus').textContent()),
+        native.state === 'native-error' && [3, 4].includes(native.code),
+        engine + ' failed a video without an independent native decode error: ' + name,
       );
+      assert.match(message, /Cannot read this video/);
       assert.ok(await page.locator('#save').isDisabled());
-      console.log('Time Brush verified unsupported codec message', engine, name);
+      assert.ok(await page.locator('#photo').isHidden());
+      assert.ok(await page.locator('#retry').isEnabled());
       await page.locator('#sample').click();
       await result(page);
       continue;
@@ -312,8 +363,10 @@ async function checkVideo(page) {
     assert.equal(await page.locator('#offset').textContent(), '0, 0 px');
     assert.equal(await page.locator('#outputFilename').inputValue(), 'time-brush');
   }
-  // Chromium ships the VP8 decoder. Other engines can lack OS media codecs.
-  if (engine === 'chromium') assert.ok(decoded.includes('landscape.webm') && decoded.includes('portrait.webm'));
+  // Require real decoded landscape and portrait clips on all VP8-capable targets.
+  if (engine !== 'webkit' || process.platform !== 'win32') {
+    assert.ok(decoded.includes('landscape.webm') && decoded.includes('portrait.webm'));
+  }
   console.log('Time Brush native video decoding', engine, decoded.join(', ') || 'no supported system decoder');
 }
 
