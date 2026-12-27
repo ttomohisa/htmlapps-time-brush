@@ -36,6 +36,7 @@ async function checkHelp(page, language) {
     language === 'ja' ? '使い方と注意事項' : 'How to use & notes',
   );
   assert.match(await help.locator('[data-i18n=helpSave]').textContent(), /PNG/);
+  assert.match(await help.locator('[data-i18n=helpSample]').textContent(), language === 'ja' ? /5秒/ : /five-second/);
   assert.equal(await help.locator('[data-drop-hint]').isVisible(), page.viewportSize().width > 820);
   assert.equal(await help.locator('.files-help').isVisible(), page.viewportSize().width <= 820);
   assert.ok(
@@ -187,11 +188,21 @@ async function checkLayout(page, width, height, language) {
   assert.equal(await page.locator('#photo').getAttribute('width'), '1280');
   const box = await page.locator('#photo').boundingBox();
   assert.ok(Math.abs(box.width / box.height - 16 / 9) < 0.02, label + ' picture proportions');
-  for (const selector of ['#choose', '#guide', '#compare', '#back', '#forward', '#quick', '#undo', '#redo']) {
+  const play = page.locator('#playSample');
+  const title = language === 'ja' ? 'サンプルを再生（5秒）' : 'Play sample (5 seconds)';
+  assert.equal(await play.getAttribute('aria-label'), title);
+  assert.equal(await play.getAttribute('title'), title);
+  assert.ok(await play.isEnabled());
+  for (const selector of ['#choose', '#playSample', '#guide', '#compare', '#back', '#forward', '#quick', '#undo', '#redo']) {
     const control = page.locator(selector);
-    assert.ok(await control.evaluate((el) => el.offsetHeight >= 44), label + ' target ' + selector);
+    assert.ok(await control.evaluate((el) => el.offsetHeight >= 44 && el.offsetWidth >= 44), label + ' target ' + selector);
     assert.ok(await control.locator('svg[aria-hidden=true]').count());
   }
+  assert.ok(await page.locator('.preview-toolbar').evaluate((toolbar) => {
+    const captions = toolbar.querySelectorAll('.toggle span');
+    return toolbar.scrollWidth <= toolbar.clientWidth + 1 &&
+      [...captions].every((el) => el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)));
+  }), label + ' toolbar with single-line labels');
   const pages = ['time', 'tools', 'export'];
   if (mobile) {
     const bar = await page.locator('#pages').boundingBox();
@@ -285,6 +296,7 @@ async function checkAreaControls(page, width, language) {
     for (const [width, height] of [
       [320, 568],
       [390, 844],
+      [540, 350],
       [740, 360],
       [1360, 900],
     ]) {

@@ -443,7 +443,7 @@
     .preview-toolbar, .source-label, .preview-actions, .section-heading, .guidance, .picker-info, .adjust {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .preview-toolbar { min-height: 56px; scroll-margin-top: calc(var(--header-height) + 8px); }
+    .preview-toolbar { min-height: 56px; scroll-margin-top: calc(var(--header-height) + 8px); container-type: inline-size; }
     .source-label {
       min-width: 0;
       justify-content: flex-start;
@@ -454,6 +454,17 @@
     }
     .source-label svg { color: var(--muted); }
     #sourceName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #playSample {
+      margin-right: auto;
+      flex: none;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--accent);
+      gap: 5px;
+    }
+    #playSample:enabled:hover, #playSample[data-playing=true] { background: var(--accent-soft); }
+    #playSample svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+    #playSample[data-playing=true] path, #playSample[data-playing=false] rect { display: none; }
     .preview-actions { gap: 3px; flex: 0 0 auto; }
     .preview-actions .button, .transport .button { padding: 7px; }
     .preview-actions .toggle { font-size: 12px; gap: 6px; border: 0; color: var(--muted); }
@@ -513,6 +524,17 @@
       box-shadow: 0 0 1px 1px #213833;
     }
     .cursor::after { transform: translate(-50%, -50%) rotate(90deg); }
+    #movie { position: absolute; inset: 0; z-index: 2; cursor: pointer; background: #24312e; }
+    #movie canvas { display: block; width: 100%; height: 100%; }
+    #movieProgress {
+      position: absolute;
+      inset: auto 0 0;
+      height: 4px;
+      background: white;
+      transform-origin: left;
+      box-shadow: 0 0 3px #162d2880;
+    }
+    #stage:has(#movie:not([hidden])) #original { display: none; }
     .overlay {
       position: absolute;
       top: 10px;
@@ -747,7 +769,9 @@
       .drop .button { font-size: 13px; }
       .studio { padding: 0 10px 10px; border-radius: 14px; }
       .preview-toolbar { min-height: 48px; }
-      .preview-actions { width: 100%; justify-content: flex-start; }
+      .preview-toolbar { gap: 3px; }
+      .preview-actions { flex: 1; justify-content: flex-start; }
+      #playSample { padding-inline: 5px; }
       .preview-actions .divider { margin-right: auto; background: transparent; width: 0; margin-left: 0; }
       .preview-actions .toggle { padding: 5px 9px; font-size: 12px; gap: 5px; }
       .source-label { display: none; }
@@ -816,6 +840,12 @@
       .tools, .export { padding-inline: 10px; }
       .range-setting { gap: 5px; }
       .modes label > span { flex-direction: column; }
+    }
+    @container (max-width: 345px) {
+      #playSample span { display: none; }
+    }
+    @container (max-width: 312px) {
+      #playSample:not([hidden]) + .preview-actions .toggle svg { display: none; }
     }
     @media (max-width: 820px) and (max-height: 735px) {
       .page-intro, .guidance:has(#quick:not([hidden])) #hint { display: none; }
@@ -975,6 +1005,10 @@
       <div class="studio panel" id="studio" hidden>
         <div class="preview-toolbar">
           <div class="source-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/></svg><span id="sourceName" dir="auto"></span></div>
+          <button type="button" id="playSample" class="button quiet" aria-controls="movie" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.9a1 1 0 0 1 1.5-.86l13.3 8.1a1 1 0 0 1 0 1.72L7.5 20.96A1 1 0 0 1 6 20.1Z"/><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+            <span></span>
+          </button>
           <div class="preview-actions">
             <button type="button" id="undo" class="button quiet" data-i18n-title="undo" data-i18n-aria-label="undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-6 6 6 6M3 11h11a7 7 0 0 1 7 7v1"/></svg></button>
             <button type="button" id="redo" class="button quiet" data-i18n-title="redo" data-i18n-aria-label="redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 6 6-6 6m6-6H10a7 7 0 0 0-7 7v1"/></svg></button>
@@ -988,6 +1022,11 @@
             <canvas id="photo" width="1" height="1" role="application" tabindex="0" data-i18n-aria-label="photo" aria-describedby="keys"></canvas>
             <div id="areaMarkers" aria-hidden="true" hidden></div>
             <div class="cursor" id="cursor" aria-hidden="true" hidden></div>
+            <div id="movie" hidden>
+              <canvas width="1" height="1" aria-hidden="true"></canvas>
+              <span class="overlay" data-i18n="samplePlaying"></span>
+              <span id="movieProgress" aria-hidden="true"></span>
+            </div>
           </div>
           <span class="overlay" id="original" data-i18n="original" hidden></span>
           <span class="overlay" id="seeking" data-i18n="seeking" role="status" hidden></span>
@@ -1151,6 +1190,7 @@
       <!-- APP:HELP:BEGIN -->
       <h3 data-i18n="helpBasicsTitle"></h3>
       <ol>
+        <li data-i18n="helpSample"></li>
         <li><span data-i18n="helpOpen"></span> <span data-drop-hint data-i18n="helpDrop"></span><span class="files-help" data-i18n="helpFiles"></span></li>
         <li data-i18n="helpBase"></li>
         <li data-i18n="helpMask"></li>
@@ -1353,6 +1393,12 @@
           "removeBus": "バスを消してみる",
           "restoreBus": "バスを戻す",
           "sampleName": "サンプル動画 · 湖畔の猫",
+          "play": "再生",
+          "stop": "停止",
+          "playSample": "サンプルを再生（5秒）",
+          "stopSample": "再生を停止して写真に戻る",
+          "samplePlaying": "元のサンプルを再生中",
+          "badSample": "サンプルを読み込めません。再試行するか、手元の動画を開いてください。",
           "sample": "サンプルに戻る",
           "resetSample": "サンプルをリセット",
           "dropHint": "ここに動画をドラッグ＆ドロップ",
@@ -1401,7 +1447,8 @@
           "localBadge": "完全ローカル処理",
           "helpTitle": "使い方と注意事項",
           "helpBasicsTitle": "動画から写真を作る",
-          "helpOpen": "サンプルで「バスを消してみる」を押すか、「動画を開く」で手元の動画を1本選びます。",
+          "helpSample": "「再生」で5秒のサンプルを見られます。途中で写真に戻るには「停止」を押すか、映像をタップします。「バスを消してみる」「猫の向きも変える」の順に押してみましょう。",
+          "helpOpen": "手元の動画を使うには「動画を開く」で1本選びます。",
           "helpDrop": "動画を点線の枠にドロップしても開けます。",
           "helpFiles": "動画が見つからないときは「ファイルから選択」をお試しください。",
           "helpBase": "「写真全体」で残したい瞬間を選びます。候補の画像、スライダー、左右のボタンで時刻を変えられます。",
@@ -1463,6 +1510,12 @@
           "removeBus": "Remove the bus",
           "restoreBus": "Bring back the bus",
           "sampleName": "Sample clip · Lakeside cat",
+          "play": "Play",
+          "stop": "Stop",
+          "playSample": "Play sample (5 seconds)",
+          "stopSample": "Stop playback and return to the photo",
+          "samplePlaying": "Playing original sample",
+          "badSample": "Could not load the sample. Try again or open your own video.",
           "sample": "Use sample",
           "resetSample": "Reset sample",
           "dropHint": "Drop a video here",
@@ -1511,7 +1564,8 @@
           "localBadge": "Fully local processing",
           "helpTitle": "How to use & notes",
           "helpBasicsTitle": "Make a photo from a video",
-          "helpOpen": "Try Remove the bus in the sample, or use Open video to select one clip.",
+          "helpSample": "Choose Play above the photo to watch the five-second sample. Choose Stop or tap the movie to return to your edits. Try Remove the bus, then Turn the cat’s head.",
+          "helpOpen": "Use Open video to select one clip of your own.",
           "helpDrop": "You can also drop a video in the dashed area.",
           "helpFiles": "If a video is missing, try Choose from files.",
           "helpBase": "Choose Whole photo and find a moment to keep using the thumbnails, slider or step buttons.",
@@ -1836,11 +1890,13 @@
         $('#sourceName').textContent = name;
         $('#sourceName').title = name;
         $('#mobileSource').textContent = editing ? name : '';
-        $('#sample').textContent = translate(s.file ? 'sample' : 'resetSample');
+        $('#sample').textContent = translate(s.file ? 'sample' : problem ? 'retry' : 'resetSample');
+        syncPlayback(s);
         $('#pendingName').textContent = $('#pendingName').title = !editing && s.file ? name : '';
         $('#progress').hidden = editing;
         $('#openStatus').textContent = editing ? '' : translate(s.error || 'loading');
-        $('#openProgress').hidden = $('#cancel').hidden = problem;
+        $('#openProgress').hidden = problem;
+        $('#cancel').hidden = problem || !s.file;
         $('#retry').hidden = !problem || !s.file;
         $('#studio').hidden = $('#tools').hidden = $('#export').hidden = $('#pages').hidden = !editing;
         $('#sample').hidden = !problem && (!editing || (!s.file && !s.dirty));
@@ -1945,6 +2001,8 @@
 
       function dispose(s) {
         if (!s) return;
+        stopSample(s);
+        s.sample = null;
         s.controller.abort();
         releaseVideo(s);
         if (s.animation) cancelAnimationFrame(s.animation);
@@ -1994,6 +2052,7 @@
           presentedTime: null,
           url: null,
           sample: null,
+          playFrame: null,
           frames: [],
           film: [],
           decoding: false,
@@ -2207,7 +2266,7 @@
         s.baseTime = Math.round(s.end / 2);
         if (!s.file) {
           const area = newArea(s);
-          const strokes = [{ tool: 'rect', from: { x: 543, y: 295 }, to: { x: 1099, y: 569 }, preset: true }];
+          const strokes = [{ tool: 'rect', from: { x: 543, y: 224 }, to: { x: 1120, y: 560 }, preset: true }];
           area.strokes = strokes;
           s.areas.push(area);
           s.area = area;
@@ -2224,15 +2283,17 @@
       function failOpen(s, error) {
         // Initial decode can fail after allocation. Retain only the File for Retry.
         const failed = reset(s.file);
-        failed.error = ['badSize', 'badDuration', 'tooLarge', 'empty', 'timedOut'].includes(error.message)
-          ? error.message
-          : 'badVideo';
+        failed.error = !s.file ? 'badSample'
+          : ['badSize', 'badDuration', 'tooLarge', 'empty', 'timedOut'].includes(error.message)
+            ? error.message
+            : 'badVideo';
         phase(failed, 'error');
         sync(failed);
       }
 
       async function openSource(file = null) {
         const previous = active;
+        stopSample(previous);
         if (previous?.dirty) {
           const confirmed = await AppConfirm.ask({
             title: translate('confirmTitle'),
@@ -2252,7 +2313,9 @@
           } else {
             s.intrinsic = [1280, 720];
             s.end = s.duration = 500;
-            s.sample = makeSample();
+            const sample = await loadSample();
+            if (!current(s)) return;
+            s.sample = sample;
           }
           initialize(s);
           requestFrames(s);
@@ -2297,7 +2360,7 @@
 
       function drawFrame(s, target, cs) {
         const ctx = target.getContext('2d');
-        if (s.sample) s.sample(ctx, cs / 100);
+        if (s.sample) drawSample(ctx, s.sample, cs / 100);
         else {
           // Do not leave pixels from the previous seek under transparent video.
           ctx.fillStyle = '#000';
@@ -2506,7 +2569,7 @@
       $('#quickCat').addEventListener('click', () => {
         const s = active;
         commitStroke(s, {
-          tool: 'rect', from: { x: 113, y: 149 }, to: { x: 493, y: 495 }, create: true,
+          tool: 'rect', from: { x: 24, y: 60 }, to: { x: 527, y: 522 }, create: true,
         }, 375);
       });
 
@@ -2803,6 +2866,9 @@
         for (const area of s.areas) {
           if (s.gesture && !s.gesture.create && area === s.area) drawDraft(s, ctx);
           else {
+            // Blending a feathered copy of the base onto itself rounds some
+            // edge pixels by one shade. Later areas may cover a different time.
+            if (area === s.areas[0] && area.time === s.baseTime && !area.dx && !area.dy) continue;
             const { image, x, y } = area.tile;
             ctx.drawImage(image, x, y);
           }
@@ -3271,365 +3337,180 @@
         }
       });
       window.addEventListener('pagehide', (event) => {
+        stopSample(active);
         for (const url of downloadUrls) releaseDownload(url);
         if (!event.persisted) dispose(active);
       });
 
-      void openSource();
+      // This view plays the original five seconds on a separate canvas. It never
+      // seeks the editor, replaces a cached frame or becomes the PNG source.
+      const play = $('#playSample');
+      const movie = $('#movie');
+      const movieCanvas = $('#movie canvas');
+      const progress = $('#movieProgress');
 
-      // Original illustrated clip. The static landscape is painted once per sample session.
-      function makeSample() {
-        const backdrop = canvas(1280, 720),
-          g = backdrop.getContext('2d');
-        let seed = 4621;
-        const rand = () => {
-          seed = (seed * 16807) % 2147483647;
-          return seed / 2147483647;
-        };
-        function ink(c) {
-          const p = (d, fill, stroke, width = 1) => {
-            let a = new Path2D(d);
-            if (fill) {
-              c.fillStyle = fill;
-              c.fill(a);
-            }
-            if (stroke) {
-              c.strokeStyle = stroke;
-              c.lineWidth = width;
-              c.lineCap = 'round';
-              c.lineJoin = 'round';
-              c.stroke(a);
-            }
-          };
-          const r = (x, y, w, h, k, t = 0) => {
-            c.fillStyle = k;
-            c.beginPath();
-            if (t && c.roundRect) c.roundRect(x, y, w, h, t);
-            else c.rect(x, y, w, h);
-            c.fill();
-          };
-          const e = (x, y, rx, ry, k, ang = 0) => {
-            c.fillStyle = k;
-            c.beginPath();
-            c.ellipse(x, y, rx, ry, ang, 0, Math.PI * 2);
-            c.fill();
-          };
-          const grad = (y, z, ...cs) => {
-            const a = c.createLinearGradient(0, y, 0, z);
-            cs.forEach((k, i) => a.addColorStop(i / (cs.length - 1), k));
-            return a;
-          };
-          return { p, r, e, grad };
-        }
-        const { p, r, e, grad } = ink(g);
-        r(0, 0, 1280, 375, grad(0, 350, '#54b5d5', '#a4dce5', '#ffedc3'));
-        e(1003, 119, 64, 64, '#fff2c3');
-        e(1003, 119, 78, 78, '#ffeab026');
-        for (let i = 0; i < 30; i++) {
-          const x = rand() * 1380 - 50,
-            y = 75 + rand() * 175;
-          e(x, y, rand() * 74 + 20, rand() * 4 + 1, '#ffffff29');
-        }
-        function cloud(x, y, s) {
-          g.save();
-          g.translate(x, y);
-          g.scale(s, s);
-          p('M0 0Q15-10 46-11Q57-27 82-20Q107-68 145-39Q151-35 154-30Q185-34 193-14Q226-14 263 0Z', '#fff8dd');
-          p('M64-2Q95-7 128-6Q148-13 165-8L221-3Z', '#ffe5bf');
-          e(189, 7, 91, 2, '#fffae6');
-          g.restore();
-        }
-        cloud(73, 164, 1.05);
-        cloud(834, 201, 0.55);
-        cloud(1050, 154, 1.1);
-        cloud(310, 96, 0.52);
-        p(
-          'M102 329C315 300 465 212 578 95L601 88L628 91L648 83L690 90C784 181 916 266 1182 327L1182 380H102Z',
-          grad(84, 350, '#618db3', '#577f9d', '#79acc1'),
-        );
-        p('M330 268L517 164L578 95L600 88L617 99L551 190L481 214Z', '#719db9');
-        p(
-          'M635 92L647 84L690 90Q775 177 902 237L790 206L723 166L798 235L693 191L670 158L670 201L630 152Z',
-          '#50759a',
-        );
-        p(
-          'M438 214Q518 164 578 95L601 88L628 91L648 83L690 90Q750 153 838 202L779 181L792 200L738 173L705 136L714 166L697 159L675 132L682 175L652 158L627 200L637 134L600 153L582 183L568 179L537 210L561 169L544 165L509 192L530 165L487 204L486 193Z',
-          '#fff8e9',
-        );
-        p(
-          'M621 93L648 83L690 90L731 132L699 117L698 130L671 111L677 133L648 113L646 137L634 119L593 147Z',
-          '#d7e9ef',
-        );
-        for (let i = 0; i < 46; i++) {
-          const x = 405 + rand() * 434,
-            y = 212 + rand() * 57,
-            dx = (x - 616) * 0.4;
-          p('M' + x + ' ' + y + ' l' + dx + ' ' + (10 + rand() * 40), null, '#d2e9e724', rand() * 3 + 1);
-        }
-        p(
-          'M0 221Q161 185 288 254T553 312Q640 288 687 303Q776 319 868 267Q970 217 1031 238Q1103 256 1280 198V393H0Z',
-          '#75a8ac',
-        );
-        p(
-          'M0 230Q114 223 218 265Q275 283 414 323Q522 369 698 334Q928 298 1026 283Q1181 225 1280 256V374H0Z',
-          '#478592',
-        );
-        p('M0 296Q130 251 319 321Q559 391 741 352Q1056 308 1280 274V388H0Z', '#2d6774');
-        for (let i = 0; i < 135; i++) {
-          const x = rand() * 1280,
-            y = 348 + rand() * 23;
-          if (x > 485 && x < 726) continue;
-          const w = rand() * 17 + 5,
-            h = rand() * 12 + 5;
-          r(x, y - h, w, h, ['#f3d8b0', '#c9e2d4', '#83b8ae'][i % 3]);
-          r(x - 2, y - h - 3, w + 4, 3, '#346476');
-          r(x + 2, y - h + 3, 2, 4, '#4c8588');
-        }
-        for (let i = 0; i < 60; i++) {
-          let x = rand() * 1280;
-          e(x, 368 - rand() * 6, rand() * 26 + 8, 9 + rand() * 7, '#2c7075');
-        }
-        r(0, 370, 1280, 160, grad(370, 535, '#72c5c8', '#45a6b0', '#267a8e'));
-        for (let i = 0; i < 420; i++) {
-          const x = rand() * 1280,
-            y = 371 + rand() * 140;
-          e(
-            x,
-            y,
-            4 + rand() * 31,
-            0.6 + rand() * 1.2,
-            Math.abs(x - 992) < rand() * 145 ? '#fff3baaa' : i % 2 ? '#0d667a35' : '#dcf4dc6b',
-          );
-        }
-        for (let i = 0; i < 18; i++)
-          e(
-            846 + (i % 2 ? 69 : -69) + (rand() - 0.5) * 15,
-            420 + rand() * 54,
-            rand() * 18 + 5,
-            1 + rand() * 2,
-            '#a94b4066',
-          );
-        g.save();
-        g.translate(842, 266);
-        p('M-73 32l18 0-8 120-23 0ZM73 32l-18 0 8 120 23 0Z', '#c32f27');
-        p('M-73 32l10 0-10 120-13 0ZM65 32l8 0 13 120-13 0Z', '#fa652c');
-        r(-115, 32, 230, 13, '#dc4222');
-        r(-104, 63, 208, 10, '#e74224');
-        r(-11, 35, 22, 32, '#cb351a');
-        r(-6, 43, 12, 20, '#163e4a');
-        p('M-134 5Q-61 31 0 25Q65 31 134 5L118 26Q4 53-118 26Z', '#b43727');
-        p('M-140 -8Q-57 10 0 7Q78 10 140 -8L128 9Q0 38-128 9Z', '#163f4a');
-        p('M-129 10Q0 39 129 10L119 20Q0 47-119 20Z', '#fd6532');
-        r(-87, 135, 25, 18, '#254559');
-        r(62, 135, 25, 18, '#254559');
-        g.restore();
-        for (let i = 0; i < 7; i++) e(840 + rand() * 154 - 77, 417 + rand() * 12, 8 + rand() * 17, 1.3, '#ffeabf87');
-        function gull(x, y, s) {
-          g.save();
-          g.translate(x, y);
-          g.scale(s, s);
-          p('M-17 -4Q-5 -6 0 3Q8 -8 19 -7', null, '#2d6171', 2.5);
-          g.restore();
-        }
-        gull(868, 96, 0.8);
-        gull(922, 55, 0.54);
-        gull(844, 71, 0.44);
-        function tree(x, y, sz) {
-          g.save();
-          g.translate(x, y);
-          g.scale(sz, sz);
-          p('M-6 0L-3-130H3L7 0Z', '#204c49');
-          for (let j = 0; j < 5; j++) {
-            const k = j % 2 ? '#235b53' : '#27665d';
-            g.save();
-            g.translate(j % 2 ? 1 : -2, -160 + 23 * j);
-            g.scale(0.42 + j * 0.14, 0.84);
-            p('M0 -43L-25 -1L-14 -5L-49 33L-26 29L-66 60Q-32 62 0 51Q52 65 63 53L29 23L43 25L11-6L24-2Z', k);
-            p('M0 -43L-25 -1L-14 -5L-49 33L-26 29L-66 60L-19 41L7 22L-18 26Z', '#49856a');
-            g.restore();
-          }
-          g.restore();
-        }
-        for (let i = 0; i < 8; i++) tree(1140 + rand() * 179, 446 + rand() * 20, 0.6 + rand() * 0.7);
-        for (let i = 0; i < 10; i++) tree(rand() * 186, 455, 0.6 + rand() * 0.75);
-        r(0, 469, 1280, 81, '#56737b');
-        r(0, 466, 1280, 8, '#d9d7bc');
-        for (let i = 0; i < 1280; i += 131) {
-          r(i, 439, 8, 30, '#ebead6');
-          r(i + 5, 439, 4, 30, '#678e92');
-        }
-        r(0, 438, 1280, 6, '#f5efd7');
-        r(0, 443, 1280, 3, '#8cafa9');
-        for (let x = 0; x < 1280; x += 180) r(x, 508, 95, 4, '#fff1c3');
-        r(0, 545, 1280, 14, '#e5d7ba');
-        r(0, 559, 1280, 29, '#3e6266');
-        r(0, 587, 1280, 135, '#b67d55');
-        for (let i = 0; i < 86; i++) {
-          const x = rand() * 1280,
-            y = rand() * 120 + 590;
-          r(x, y, rand() * 206 + 5, rand() * 3 + 1, i % 3 ? '#f4c1855c' : '#714a4373');
-        }
-        r(0, 648, 1280, 7, '#744637');
-        r(0, 655, 1280, 5, '#e5a366');
-        for (let x = 57; x < 1280; x += 240) {
-          p('M' + x + ' 587l-19 61m-4 12l-27 60', null, '#744637', 4);
-          e(x - 4, 602, 5, 3, '#724636');
-        }
-        p('M-5 2Q172 38 360 2Q253 63 65 55Q143 85 191 148Q128 102 0 75Z', '#193d43');
-        for (let i = 0; i < 120; i++) {
-          const x = rand() * 385 - 30,
-            y = rand() * (164 - 0.34 * x) - 25;
-          e(
-            x,
-            y,
-            17 + rand() * 27,
-            6 + rand() * 15,
-            ['#15474a', '#216258', '#3b7760', '#286351', '#649665'][i % 5],
-            rand() * 0.8 - 0.4,
-          );
-        }
-        for (let i = 0; i < 48; i++) {
-          const x = 1130 + rand() * 198,
-            y = 564 + rand() * 102;
-          e(
-            x,
-            y,
-            rand() * 27 + 18,
-            8 + rand() * 6,
-            ['#15474a', '#235c52', '#42825d', '#77a75e'][i % 4],
-            rand() * 2 - 1,
-          );
-        }
-        for (let i = 0; i < 20; i++) {
-          let x = 1160 + rand() * 140,
-            y = 565 + rand() * 65;
-          e(x, y, 6, 5, '#ffcd64');
-          e(x + 1, y - 1, 2, 2, '#ef7738');
-        }
-        for (let i = 0; i < 22500; i++) {
-          const x = rand() * 1280,
-            y = rand() * 720;
-          r(x, y, rand() * 2 + 1, 1, i % 2 ? '#ffffff15' : '#2235360b');
-        }
-        return (c, t) => {
-          c.save();
-          c.scale(c.canvas.width / 1280, c.canvas.height / 720);
-          c.drawImage(backdrop, 0, 0);
-          const { p, r, e, grad } = ink(c);
-          c.save();
-          c.translate(594 + (t - 2.5) * 558, 325);
-          e(222, 195, 248, 15, '#1c3d4a69');
-          r(0, 4, 460, 178, '#913c31', 22);
-          r(0, 1, 459, 159, '#f9e1ad', 20);
-          r(22, 0, 356, 6, '#f8c284', 4);
-          r(4, 100, 453, 66, '#dd4e32');
-          r(3, 149, 454, 12, '#b63528');
-          r(6, 104, 450, 8, '#f98545');
-          r(3, 169, 461, 10, '#e8ded0', 4);
-          r(2, 179, 463, 5, '#273f44', 2);
-          r(10, 29, 435, 65, '#233c49', 7);
-          for (let i = 0; i < 6; i++) {
-            let x = 16 + i * 60;
-            r(x, 34, 52, 55, grad(34, 90, '#5895a9', '#9bc5bf'), 4);
-            p('M' + x + ' 89 l30 -55 h13 l-28 55Z', '#ffffff46');
-            r(x + 1, 70, 50, 2, '#41778a');
-            e(x + 31, 72, 8, 9, '#315665');
-            r(x + 19, 79, 23, 10, '#315665', 3);
-          }
-          r(377, 34, 62, 55, grad(34, 89, '#458294', '#a2ced0'), 4);
-          p('M390 89L421 34H436L407 89Z', '#e8faff77');
-          r(57, 10, 142, 15, '#233d46', 3);
-          c.fillStyle = '#fff2ca';
-          c.font = 'bold 10px sans-serif';
-          c.fillText('LAKE  •  EXPRESS     07', 70, 21);
-          r(303, 27, 68, 141, '#273e47', 4);
-          r(308, 34, 27, 122, '#77a2ab', 3);
-          r(339, 34, 26, 122, '#6b99a5', 3);
-          r(337, 94, 30, 6, '#203e44');
-          r(306, 94, 30, 6, '#203e44');
-          r(17, 123, 61, 5, '#ad3827');
-          r(17, 133, 61, 4, '#ad3827');
-          r(425, 126, 32, 12, '#f7edc6', 4);
-          r(0, 124, 10, 18, '#fb9c52', 3);
-          for (let x of [96, 391]) {
-            e(x, 174, 36, 35, '#933733');
-            e(x, 177, 30, 30, '#20363e');
-            e(x, 177, 16, 16, '#8aa4a5');
-            e(x, 177, 11, 11, '#e3dac5');
-            e(x, 177, 5, 5, '#3a545b');
-          }
-          p('M135 143l26-25 12 13 19-18 34 30Z', '#ffdc91');
-          c.font = 'bold 13px sans-serif';
-          c.fillStyle = '#ffe8ba';
-          c.fillText('湖 畔 交 通', 231, 140);
-          c.restore();
-          const look = Math.max(-1, Math.min(1, (2.5 - t) * 0.82));
-          e(293, 631, 219, 28, '#633d315c');
-          p('M267 600Q148 661 73 602Q10 551 63 493Q92 465 110 494Q119 509 94 534Q61 575 174 571Z', '#ae5629');
-          p('M280 593Q161 636 84 590Q28 547 73 501', null, '#e1903f', 36);
-          p('M69 562L94 549M114 591L126 567M161 603L167 578', null, '#ae5629', 14);
-          p(
-            'M197 625C130 590 166 489 217 423Q287 372 378 411Q421 458 426 566Q456 600 419 625Z',
-            grad(425, 636, '#cb6028', '#f4a144'),
-          );
-          p('M225 461Q254 485 273 535L291 611Q251 630 254 585Q223 511 190 504Z', '#b55426');
-          p('M239 444Q232 484 272 509Q290 535 285 601L395 614Q398 530 360 471Z', '#fff4d7');
-          p('M183 534Q241 535 255 598L369 604L390 634H179Q137 622 183 534Z', '#ef9940');
-          p('M258 632Q250 600 286 595Q328 602 323 635Z M358 630Q352 594 389 593Q432 598 427 632Z', '#fff0cd');
-          p('M281 616L279 631M300 617L301 632M384 618L382 631M402 617L403 630', null, '#cb8f63', 3);
-          p('M225 448Q313 499 401 444L393 471Q325 510 234 477Z', '#215b58');
-          e(338, 491, 17, 18, '#a85c29');
-          e(338, 487, 16, 16, '#ffc753');
-          e(335, 481, 6, 4, '#fff3c1');
-          c.save();
-          c.translate(309, 357);
-          c.rotate(look * 0.12);
-          p(
-            'M-132-18Q-156-111-143-158Q-137-180-60-105Q-9-126 55-108Q120-181 131-158Q145-105 121-21Q156 83 28 108Q-38 125-107 77Q-161 47-132-18Z',
-            grad(-155, 96, '#ffbf65', '#f29a42', '#df7b36'),
-          );
-          p('M-119-46Q-133-117-129-134L-76-90Z M113-48Q124-120 116-134L73-87Z', '#cc6952');
-          p('M-113-66L-122-116L-85-88ZM111-73L112-118L84-86Z', '#f09880');
-          p(
-            'M-48-105L-31-58L-15-112L-27-113ZM-4-114L5-48L20-114ZM39-110L39-58L62-102ZM-135-4L-82 14L-141 19ZM-137 36L-77 38L-121 56ZM129-4L80 11L135 21ZM133 32L83 34L121 54Z',
-            '#b9582b',
-          );
-          c.save();
-          c.translate(look * 24, Math.abs(look) * -5);
-          p('M-103 66Q-53 49-29 16Q0-21 25 11Q54 50 91 66Q61 106 8 108Q-59 108-103 66Z', '#fff3d4');
-          for (let s of [-1, 1]) {
-            const x = s * 59;
-            e(x, 0, 19, 24, '#253e3d');
-            e(x + look * 6, -2, 13, 21, '#112d35');
-            e(x - 6 + look * 7, -10, 6, 7, '#fffbe2');
-            e(x + 6 + look * 7, 9, 2.7, 2.7, '#f5e5b4');
-            e(s * 81, 30, 14, 6, '#ef8054');
-            for (let j = 0; j < 3; j++)
-              p(
-                'M' +
-                  s * 50 +
-                  ' ' +
-                  (41 + j * 10) +
-                  'Q' +
-                  s * 102 +
-                  ' ' +
-                  (29 + 18 * j) +
-                  ' ' +
-                  s * 163 +
-                  ' ' +
-                  (35 + j * 26),
-                null,
-                '#513a32',
-                3.3,
-              );
-          }
-          p('M-14 26Q0 21 14 26Q11 37 0 40Q-12 35-14 26Z', '#7a3d35');
-          p('M0 39L0 49Q-9 63-25 52M0 49Q12 64 25 51', null, '#493635', 4);
-          c.restore();
-          c.restore();
-          c.restore();
-        };
+      function syncPlayback(s) {
+        const playing = s.playFrame !== null;
+        play.hidden = !s.preview || !s.sample;
+        play.disabled = !ready(s) || Boolean(s.gesture);
+        play.dataset.playing = String(playing);
+        play.title = translate(playing ? 'stopSample' : 'playSample');
+        play.setAttribute('aria-label', play.title);
+        play.querySelector('span').textContent = translate(playing ? 'stop' : 'play');
       }
+
+      function stopSample(s) {
+        if (!s || s.playFrame === null) return;
+        cancelAnimationFrame(s.playFrame);
+        s.playFrame = null;
+        movie.hidden = true;
+        movieCanvas.width = movieCanvas.height = 1;
+        syncPlayback(s);
+      }
+
+      play.addEventListener('click', () => {
+        const s = active;
+        if (s.playFrame !== null) return stopSample(s);
+        if (!ready(s) || !s.sample || s.gesture) return;
+        revealPhoto();
+        movieCanvas.width = s.w;
+        movieCanvas.height = s.h;
+        const ctx = movieCanvas.getContext('2d');
+        const start = performance.now();
+        const duration = s.duration * 10;
+        let last = -1;
+        function paint(now) {
+          if (!current(s)) return;
+          const elapsed = Math.max(0, now - start);
+          if (elapsed >= duration) return stopSample(s);
+          // Skip duplicate frames on fast displays, catch up on slower phones.
+          const frame = Math.floor(elapsed * 30 / 1000);
+          if (frame !== last) {
+            drawSample(ctx, s.sample, elapsed / 1000);
+            progress.style.transform = 'scaleX(' + elapsed / duration + ')';
+            last = frame;
+          }
+          s.playFrame = requestAnimationFrame(paint);
+        }
+        paint(start);
+        movie.hidden = false;
+        syncPlayback(s);
+      });
+
+      // Tapping the movie just closes it. All other controls immediately apply
+      // to the still, even if the user interrupts playback mid-frame.
+      for (const type of ['pointerdown', 'keydown', 'click', 'input']) {
+        document.addEventListener(type, (event) => {
+          if (!active || active.playFrame === null || event.target.closest?.('#languageButton')) return;
+          if (play.contains(event.target) && (type !== 'keydown' || ['Enter', ' '].includes(event.key))) return;
+          stopSample(active);
+        }, true);
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopSample(active);
+      });
+
+      async function loadSample() {
+        async function image(key) {
+          const el = new Image();
+          el.src = 'data:image/webp;base64,' + assetBundle.sample[key];
+          await el.decode();
+          return el;
+        }
+        const [lake, bus, cat] = await Promise.all(['lake', 'bus', 'cat'].map(image));
+        return { lake, bus, cat };
+      }
+
+      // Twelve stop-motion exposures per second. Repeated poses hold a look,
+      // then the ears twitch, the eyelids close and the head follows the bus.
+      const poses = [
+        0, 0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 8,
+        9, 9, 10, 11, 9, 9, 12, 13, 14, 15, 16, 17,
+        18, 19, 20, 21, 21, 22, 22, 22, 21, 21, 23, 24,
+        25, 26, 27, 28, 29, 30, 31, 32, 33, 33, 34, 34,
+        35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46,
+      ];
+
+      function drawShimmer(ctx, t) {
+        ctx.fillStyle = '#fff9c9';
+        for (let i = 0; i < 66; i++) {
+          const x = 1092 + Math.sin(i * 23) * (14 + i) + 4 * Math.sin(3 * t + i);
+          const y = 356 + i * 0.9 + Math.sin(6 * t + i);
+          const light = Math.max(0, Math.cos(i * 7.7 + t * (4 + i % 4)));
+          ctx.globalAlpha = 0.95 * light * light;
+          ctx.beginPath();
+          ctx.ellipse(x, y, 1 + (i % 6) * light, 0.6 + light * 0.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawBus(ctx, bus, t) {
+        const distance = Math.round((t - 2.5) * 535);
+        const x = 522 + distance;
+        if (x < -585 || x > 1260) return;
+        // Six identical wheel spokes, four renders per 60-degree turn.
+        const phase = Math.round(distance * 12 / (Math.PI * 32.6));
+        const frame = (phase % 4 + 4) % 4;
+        ctx.save();
+        ctx.translate(x, 205);
+        function shadow(cx, cy, rx, ry, alpha) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(0.022);
+          ctx.scale(rx, ry);
+          const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+          gradient.addColorStop(0, 'rgba(29, 13, 14,' + alpha + ')');
+          gradient.addColorStop(1, 'rgba(29, 13, 14, 0)');
+          ctx.fillStyle = gradient;
+          ctx.fillRect(-1, -1, 2, 2);
+          ctx.restore();
+        }
+        shadow(300, 310, 268, 38, 0.86);
+        shadow(144, 315, 65, 10, 0.98);
+        shadow(478, 323, 65, 10, 0.98);
+        ctx.drawImage(bus, (frame % 2) * 544, Math.floor(frame / 2) * 304, 544, 304, 32, 32, 544, 304);
+        ctx.restore();
+      }
+
+      // The petals roll in a crosswind as they fall. Derive every position from
+      // clip time so a backward seek and a forward seek always agree.
+      const petal = new Path2D('M-1 0Q0 -1 0.84 -0.32Q1.1 -0.12 0.72 0Q1.1 0.25 0.83 0.4Q0 1 -1 0');
+      function drawPetals(ctx, t) {
+        for (let i = 0; i < 19; i++) {
+          const phase = i * 4.3 + t * (2.2 + (i % 3) * 0.4);
+          const r = 3 + (i * 7) % 9;
+          const y = ((i * 223 + t * (67 + 8 * r)) % 830) - 76 + 8 * Math.cos(phase);
+          const x = ((i * 401 + t * (37 + 3 * r)) % 1420) - 90 + 38 * Math.sin(phase);
+          if (y < -16 || y > 736 || x < -16 || x > 1296) continue;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(0.6 * Math.cos(phase) + 0.5 * Math.sin(phase * 2));
+          const roll = phase * 1.69;
+          ctx.scale(r, r * (0.2 + 0.8 * Math.abs(Math.cos(roll))));
+          const light = Math.cos(roll);
+          ctx.fillStyle = 'rgba(255,' + (204 + 27 * light) + ',' + (209 + 18 * light) + ',0.88)';
+          ctx.fill(petal);
+          ctx.restore();
+        }
+      }
+
+      function drawSample(ctx, { lake, bus, cat }, t) {
+        ctx.save();
+        ctx.scale(ctx.canvas.width / 1280, ctx.canvas.height / 720);
+        ctx.drawImage(lake, 0, 0);
+        drawShimmer(ctx, t);
+        drawBus(ctx, bus, t);
+        drawPetals(ctx, t);
+        // The final cell holds the stationary body once. The eight pixels of
+        // padding on the join keep the scarf seamless in scaled thumbnails.
+        const pose = poses[Math.round(t * 12) % poses.length];
+        ctx.drawImage(cat, (pose % 6) * 512, Math.floor(pose / 6) * 416, 512, 408, 16, 72, 512, 408);
+        ctx.drawImage(cat, 5 * 512, 7 * 416 + 8, 512, 192, 16, 480, 512, 192);
+        ctx.restore();
+      }
+
+      void openSource();
       // APP:SCRIPT:END
     })();
   </script>

@@ -186,7 +186,7 @@ const times = (page) => page.locator('#moments .value').allTextContents();
 async function checkAreas(page) {
   const bus = [704, 456],
     cat = [250, 357],
-    points = [bus, cat, [543, 420], [113, 390]];
+    points = [bus, cat, [543, 420], [24, 390]];
   const baseBus = await pixel(page, ...bus),
     baseCat = await pixel(page, ...cat);
   await page.locator('#quick').click();
@@ -257,6 +257,72 @@ async function checkAreas(page) {
   assert.ok(await page.locator('#areaMarkers').isHidden());
 }
 
+async function checkPlayback(page) {
+  const play = page.locator('#playSample');
+  const movie = page.locator('#movie');
+  const bus = [704, 456], cat = [250, 357];
+  assert.ok(await movie.isHidden(), 'do not autoplay');
+  await page.locator('#guide').click();
+  assert.ok(await page.locator('#photo').evaluate((photo) => {
+    const ctx = photo.getContext('2d');
+    const pixels = () => new Uint32Array(ctx.getImageData(0, 0, photo.width, photo.height).data.buffer);
+    const initial = pixels();
+    const compare = document.querySelector('#compare');
+    compare.click();
+    const original = pixels();
+    compare.click();
+    return initial.every((color, i) => color === original[i]);
+  }), 'an unshifted initial selection leaves even the feathered edges untouched');
+  const busColor = await pixel(page, ...bus);
+  const front = await pixel(page, ...cat);
+  await page.locator('#quick').click();
+  await page.locator('#quickCat').click();
+  const lake = await pixel(page, ...bus);
+  const turned = await pixel(page, ...cat);
+  await page.locator('#outputFilename').fill('Sunset');
+  await play.press('Space');
+  assert.ok(await movie.isVisible());
+  assert.match(await play.getAttribute('aria-label'), /^Stop/);
+  await page.keyboard.press('Escape');
+  assert.ok(await movie.isHidden());
+  assert.ok(await page.locator('#areaMarkers').isVisible());
+  await page.locator('#compare').click();
+  await play.click();
+  assert.ok(await page.locator('#original').isHidden());
+  await play.click();
+  assert.ok(await page.locator('#original').isVisible());
+  await page.locator('#compare').click();
+
+  // Advance a real requestAnimationFrame loop deterministically, even on a slow CI host.
+  await page.clock.install({ time: new Date('2026-05-14T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-05-14T00:01:00Z'));
+  await play.press('Enter');
+  await page.locator('#languageButton').press('Enter');
+  assert.match(await play.getAttribute('aria-label'), /停止/);
+  await page.locator('#languageButton').press('Enter');
+  await page.clock.fastForward(550);
+  assert.deepEqual(await pixel(page, ...bus, '#movie canvas'), lake);
+  await page.clock.fastForward(1950);
+  assert.deepEqual(await pixel(page, ...bus, '#movie canvas'), busColor);
+  assert.deepEqual(await pixel(page, ...cat, '#movie canvas'), front);
+  assert.deepEqual(await pixel(page, ...bus), lake, 'the movie never replaces the composite');
+  await page.clock.fastForward(1250);
+  assert.deepEqual(await pixel(page, ...cat, '#movie canvas'), turned);
+  await page.clock.fastForward(1250);
+  assert.ok(await movie.isHidden(), 'return to the still after five seconds');
+  await page.clock.resume();
+  assert.equal(await page.locator('#movie canvas').getAttribute('width'), '1');
+  assert.equal(await page.locator('#outputFilename').inputValue(), 'Sunset');
+  assert.deepEqual(await times(page), ['2.50 s', '0.55 s', '3.75 s']);
+  assert.ok(await area(page, 2).isChecked());
+  assert.deepEqual(await pixel(page, ...cat), turned);
+  await play.click();
+  assert.deepEqual(await save(page, 'Sunset.png', 1280, 720, [bus, cat]), [lake, turned]);
+  assert.ok(await movie.isHidden());
+  await page.locator('#undo').click();
+  assert.deepEqual(await pixel(page, ...cat), front, 'playback does not add an undo entry');
+}
+
 async function checkOverlap(page) {
   const bus = [704, 456];
   await page.locator('#quick').click();
@@ -302,6 +368,11 @@ async function checkOverlap(page) {
 
 async function checkTouch(page) {
   const choose = (key) => page.locator('[data-mobile-page-target="' + key + '"]').tap();
+  await page.locator('#playSample').tap();
+  await page.locator('#movie canvas').tap();
+  assert.ok(await page.locator('#movie').isHidden());
+  assert.ok(await page.locator('#sample').isHidden(), 'a tap to stop playback is not an edit');
+  assert.deepEqual(await times(page), ['2.50 s', '2.50 s']);
   await choose('tools');
   await page.locator('#clear').tap();
   await page.locator('[value=brush]').tap();
@@ -364,7 +435,7 @@ async function checkSmallScreen(page) {
     const { x, y, width, height } = await page.locator('#photo').boundingBox();
     await page.touchscreen.tap(x + width * (0.075 + (i % 3) * 0.35), y + height * (i < 3 ? 0.1 : 0.75));
   };
-  // The first tap is under the Undo button. Revealing Reset must not push the
+  // The first tap is under the Play button. Revealing Reset must not push the
   // image down and redirect the browser's compatibility click to that button.
   for (let i = 0; i < 6; i++) {
     await mark(i);
@@ -547,6 +618,7 @@ async function checkVideo(page) {
       assert.equal(await fileInput.inputValue(), '');
     }
     await page.locator('#editor:is([data-phase=result],[data-phase=error])').waitFor({ state: 'attached' });
+    assert.ok(await page.locator('#playSample').isHidden(), name + ' has no sample controls');
     if ((await page.locator('#editor').getAttribute('data-phase')) === 'error') {
       const native = await nativeDecode(page, name);
       const message = await page.locator('#openStatus').textContent();
@@ -710,8 +782,10 @@ function delayMedia() {
 }
 async function checkRaces(page) {
   const input = page.locator('#videoFile');
+  await page.locator('#playSample').click();
   await input.setInputFiles(fixture('landscape.webm'));
   await phase(page, 'processing');
+  assert.ok(await page.locator('#movie').isHidden());
   assert.equal(await page.locator('.frame').count(), 0);
   assert.equal(await page.locator('#save').isDisabled(), true);
   await input.setInputFiles(fixture('portrait.webm'));
@@ -766,6 +840,43 @@ async function checkRaces(page) {
   await page.evaluate(() => window.finish(new Blob(['stale'], { type: 'image/png' })));
   assert.equal(await page.evaluate(() => window.downloads), 0);
   assert.ok(await page.locator('#save').isDisabled());
+
+  // Reject one decode, then delay the next sample until another file has taken its place.
+  await page.evaluate(() => {
+    const decode = HTMLImageElement.prototype.decode;
+    let fail = true;
+    HTMLImageElement.prototype.decode = async function () {
+      if (!this.src.startsWith('data:image/webp')) return decode.call(this);
+      if (fail) throw new Error('Image unavailable');
+      await decode.call(this);
+      window.waiting++;
+      await window.gate;
+    };
+    window.delaySample = () => {
+      fail = false;
+      window.waiting = 0;
+      window.gate = new Promise((resolve) => { window.resumeSample = resolve; });
+    };
+  });
+  await page.locator('#cancel').click();
+  await phase(page, 'error');
+  assert.match(await page.locator('#openStatus').textContent(), /サンプル/);
+  assert.ok(await page.locator('#save').isDisabled());
+  await page.evaluate(() => window.delaySample());
+  await page.locator('#sample').click();
+  await phase(page, 'processing');
+  await page.waitForFunction(() => window.waiting === 3);
+  await input.setInputFiles(fixture('portrait.webm'));
+  await page.evaluate(async () => {
+    window.resumeSample();
+    await new Promise(requestAnimationFrame);
+  });
+  assert.equal(await page.locator('#pendingName').textContent(), 'portrait.webm');
+  assert.ok(await page.locator('#save').isDisabled());
+  await page.locator('#cancel').click();
+  await result(page);
+  assert.ok(await page.locator('#playSample').isVisible());
+  assert.equal(await page.locator('#outputFilename').inputValue(), 'time-brush');
 }
 
 function denyStorageAndCopy() {
@@ -853,6 +964,7 @@ async function main() {
   try {
     await scenario(browser, 'demo, PNG pixels, keyboard and undo', checkSample);
     await scenario(browser, 'independent times, settings and deletion', checkAreas);
+    await scenario(browser, 'five-second sample playback, interruption and still export', checkPlayback);
     await scenario(browser, 'overlap order, mask hit testing and add to area', checkOverlap);
     await scenario(browser, 'self-extract, touch brush and eraser', checkTouch, { url: packed, phone: true });
     await scenario(browser, 'small-screen area list and full erase', checkSmallScreen, { phone: true });

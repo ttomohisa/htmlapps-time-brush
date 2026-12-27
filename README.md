@@ -14,7 +14,9 @@ Keep a favorite moment from a video and choose a different time for each area yo
 
 ## How to use
 
-Try **Remove the bus** in the sample to reveal the gate behind it. Then choose **Turn the cat’s head**. The cat looks away while the gate stays in view. Switch between **Area 1** and **Area 2** to adjust their times.
+Choose **Play** above the photo to watch the cat follow the bus in the five-second sample. Choose **Stop**, tap the movie or let it finish to return to your edits.
+
+Try **Remove the bus** to reveal the gate behind it. Then choose **Turn the cat’s head**. The cat looks away while the gate stays in view. Switch between **Area 1** and **Area 2** to adjust their times.
 
 1. Select **Open video**. On phones, use **Choose from files** if the video is missing from the media picker.
 2. Choose **Whole photo** and find the moment you want to keep. Draw a box or paint on the photo.

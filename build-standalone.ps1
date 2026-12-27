@@ -236,7 +236,15 @@ if ($lockedDependencies.Count -ne $dependencies.Count) {
 }
 
 $ids = @{}
-$assetBundle = [ordered]@{ schemaVersion = 2; dependencies = [ordered]@{} }
+# The application's own artwork is independent of the npm dependency lock.
+$sample = [ordered]@{}
+$sampleSizes = [ordered]@{}
+foreach ($key in @("lake", "bus", "cat")) {
+  $artwork = [System.IO.File]::ReadAllBytes((Join-Path $Root "src/sample/$key.webp"))
+  $sample[$key] = [Convert]::ToBase64String($artwork)
+  $sampleSizes[$key] = $artwork.Length
+}
+$assetBundle = [ordered]@{ schemaVersion = 2; dependencies = [ordered]@{}; sample = $sample }
 $manifestDependencies = @()
 
 foreach ($dependency in $dependencies) {
@@ -456,6 +464,17 @@ if ($selfExtractEnabled -and (Test-Path $selfExtractOutputPath)) { $selfExtractB
 $assetRawBytes = 0
 $assetStoredBytes = 0
 $sizeAssets = @()
+foreach ($entry in $sampleSizes.GetEnumerator()) {
+  $assetRawBytes += $entry.Value
+  $assetStoredBytes += $entry.Value
+  $sizeAssets += [ordered]@{
+    dependency = "sample"
+    key = $entry.Key
+    compression = "none"
+    originalBytes = $entry.Value
+    storedBytes = $entry.Value
+  }
+}
 foreach ($dependencyEntry in $manifestDependencies) {
   foreach ($assetEntry in @($dependencyEntry.assets)) {
     $assetRawBytes += [long]$assetEntry.bytes

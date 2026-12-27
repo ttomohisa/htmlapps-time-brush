@@ -11,6 +11,7 @@ dependencies.json            Exact npm packages, assets, and update policy
 dependencies.lock.json       Committed tarball SHA-256 lock
 components/                   Reusable source snippets copied/adapted into apps
 src/index.template.html      Editable application source
+src/sample/                  Lakeside artwork and frame layout
 build-standalone.ps1         Dependency lock verification, embed, and build
 scripts/check-dependency-updates.ps1  Update discovery/reporting
 scripts/update-dependency.ps1          Reviewed upgrade helper
@@ -38,6 +39,14 @@ The ordered list of areas is independent of the current time control. Each area 
 
 The editor replays one area's strokes into a shared mask. Pixel reads and a separable blur of the mask alpha are limited to the bounds of the painted strokes plus a margin for feathering. Alignment uses coarse-to-fine comparisons of texture outside that mask. The second full-size decoded frame is reused across areas. A cropped tile for each area contains its masked pixels plus the feather margin and is invalidated by changes to the time, offset, radius or strokes. The compositor draws these tiles in creation order over the base. Only the output canvas is encoded. Numbered guides, the keyboard cursor and comparison are separate display operations.
 
+## Five-second sample
+
+The builder puts the [three local WebP images](../src/sample/README.md) in the sample field of the existing asset bundle. It records their sizes separately from npm dependencies. The source generation guards asynchronous image decoding. The browser can open a local video even if sample decoding fails.
+
+The same time-based Canvas 2D function supplies editing frames, filmstrip thumbnails and playback. The landscape stays fixed. The cat uses a sheet of rendered poses, and the bus position and wheel rotation share a distance. Shimmer and petals depend on the requested time, making backward seeks repeatable.
+
+During playback a separate canvas covers the editor. The animation uses elapsed time, skipping frames on slower displays. Stopping cancels the frame callback and releases that canvas buffer. Playback never writes to the edit history, frame cache or export canvas.
+
 ## Reusable component layer
 
 The editor adapts the file picker, export controls, progress feedback, generation guard, segmented controls and mobile page bar from [components](../components/README.md). It uses the shared confirmation dialog for discarding an edit and the Undo toast for removing an area. The components are source snippets, with no additional runtime imports.
@@ -51,7 +60,7 @@ The editor adapts the file picker, export controls, progress feedback, generatio
 5. Cache and extract each tarball.
 6. Validate the package's own version.
 7. Read only the explicitly listed asset files.
-8. Calculate SHA-256 hashes for every original embedded asset.
+8. Calculate SHA-256 hashes for the original npm assets. Read the three application images from `src/sample/`.
 9. Optionally gzip each declared asset (`gzip` / `auto`), then Base64-encode the stored bytes exactly once.
 10. Embed the asset bundle JSON directly, avoiding a second Base64 wrapper around the whole bundle.
 11. Replace the three source placeholders exactly once.
