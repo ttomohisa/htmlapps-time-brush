@@ -15,7 +15,7 @@ build-standalone.ps1         Dependency lock verification, embed, and build
 scripts/check-dependency-updates.ps1  Update discovery/reporting
 scripts/update-dependency.ps1          Reviewed upgrade helper
 scripts/verify-standalone.ps1 Static release checks
-<repo-name-without-htmlapps->.html  Generated repository-root copy of the readable artifact
+time-brush.html              Generated repository-root copy of the readable artifact
 dist/index.html              Generated readable release artifact
 dist/index.self-extract.html Generated gzip self-extracting artifact
 dist/build-size-report.json    Generated size and embedded-asset storage report
@@ -24,11 +24,17 @@ dist/build-size-report.json    Generated size and embedded-asset storage report
 `dist/index.html`, `dist/index.self-extract.html`, and the repository-root readable copy are generated and must not be edited manually. The root copy is named from `app.config.json` `repository.name`, with a leading `htmlapps-` removed, and must remain byte-for-byte identical to `dist/index.html`.
 
 
+## Time Brush editor
+
+A source owns an abort controller, a generation, requested and decoded times in centiseconds, two decoded canvases and a queue of nine or fewer thumbnails. Only one HTML video element seeks at a time. The next seek serves the latest outstanding user request before advancing the thumbnail queue. Replacement disposes of the old source. An edit revision also protects asynchronous PNG encoding within a single source.
+
+Use browser-oriented intrinsic dimensions to fit a 1,920 px long edge. The displayed canvas is contained inside the stage. Client positions are transformed by its own bounding rectangle to output coordinates. Thumbnail crops share the selection bounds and are recomputed from cached small frames without seeking again.
+
+The selection is a collection of box, brush, eraser and clear operations. A checkpoint absorbs changes older than the last 50 operations. One separable blur of the mask alpha feathers the edges. Alignment estimates a bounded x/y translation using coarse-to-fine comparisons of texture outside the selection. The compositor places the masked second frame over the base. Only the output canvas is encoded. Guides, the keyboard cursor and comparison are separate display operations.
+
 ## Reusable component layer
 
-`components/` contains reusable source snippets for common UI and connection patterns. These files are not loaded at runtime and are not a separate bundle layer. An app copies or adapts the needed CSS, HTML, and JavaScript into `src/index.template.html`, preserving the one-file runtime model. Most components are dependency-free; dependency-aware components use the same pinned embedded-asset pipeline as the rest of the app.
-
-The starter includes the canonical confirmation and toast APIs in the default source, while `components/` also carries the mobile bottom bar/page-tabs pattern, compact popover, preset/custom setting field, async source-state guard, and a fully serverless WebRTC QR-pairing component. Reversible operations should normally use Toast + Undo; irreversible/high-risk operations use `AppConfirm`. The WebRTC component is dependency-aware and uses the normal pinned embedded-asset pipeline rather than a runtime CDN. See `docs/COMPONENTS.md` and `docs/WEBRTC_QR_PAIRING.md`.
+The editor adapts the file picker, export controls, progress feedback, generation guard, segmented controls and mobile page bar from [components](../components/README.md). It uses the shared confirmation dialog for discarding an edit and the Undo toast for clearing a selection. The components are source snippets, with no additional runtime imports.
 
 ## Build pipeline
 
@@ -100,7 +106,7 @@ Blob URLs are revoked after script/module loading and on page exit. Gzip assets 
 
 ## Runtime security boundary
 
-The default Content Security Policy blocks ordinary fetch/XHR/WebSocket-style runtime connections with `connect-src 'none'`. It also blocks frames, objects, forms, and external base URLs. Inline CSS and JavaScript are allowed because the release is intentionally one HTML document. Embedded scripts and workers may be loaded through `blob:` URLs. An application that intentionally uses peer-to-peer WebRTC DataChannels may still keep this CSP and the fully serverless `iceServers: []` design; its privacy copy must distinguish “no server/cloud transfer” from “no data leaves this device.”
+The default Content Security Policy blocks ordinary fetch/XHR/WebSocket-style runtime connections with `connect-src 'none'`. It also blocks frames, objects, forms, and external base URLs. Inline CSS and JavaScript are allowed because the release is intentionally one HTML document. Embedded scripts and workers may be loaded through `blob:` URLs. Time Brush uses no WebRTC or server communication.
 
 Static scanning is a guardrail, not a proof. Browser developer tools should still be used to verify that the generated app makes no unexpected request.
 
@@ -116,4 +122,4 @@ Keep source in one HTML while it remains understandable. When an app grows subst
 
 ## Release and component verification
 
-File picker/export, progress, action toolbar, media preview, range, segmented, empty state, fullscreen and image comparison snippets extend the same source-copy architecture. They are not new runtime dependencies. See the component API references and release guide. Cross-browser CI covers common contracts and representative starter flows; native OS integrations and real WebRTC pairing need device validation.
+The PR and release workflows run Time Brush layout and editing checks through the existing browser entry points, together with the shared component tests. See [offline verification](../VERIFY_OFFLINE.md) for media fixtures and the manual device checks.

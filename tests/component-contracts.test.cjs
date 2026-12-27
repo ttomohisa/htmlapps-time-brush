@@ -24,9 +24,25 @@ test('file export normalization prevents unsafe names and duplicate suffix',()=>
  assert.throws(()=>normalize('x','../bad'));
  assert.ok(new TextEncoder().encode(normalize('猫'.repeat(120))).length<=240);
 });
-test('starter Japanese and English translation dictionaries contain the same keys',{skip:require('../app.config.json').slug!=='single-html-app-starter'},()=>{
- const src=read('src/index.template.html');const start=src.indexOf('const translations = '),end=src.indexOf('const storageKeys = ',start);
- const c=vm.createContext({});vm.runInContext(src.slice(start,end)+';globalThis.translations=translations;',c);
- assert.deepEqual(Object.keys(c.translations.ja).sort(),Object.keys(c.translations.en).sort());
- for(const m of src.matchAll(/data-i18n(?:-title|-aria-label)?="([^"]+)"/g))assert.ok(Object.hasOwn(c.translations.ja,m[1]),'missing '+m[1]);
+test('Time Brush has complete Japanese and English UI and Help translations', () => {
+  const src = read('src/index.template.html');
+  const start = src.indexOf('const translations = ');
+  const end = src.indexOf('const storageKeys = ', start);
+  const context = vm.createContext({});
+  vm.runInContext(src.slice(start, end) + ';globalThis.languages=translations;', context);
+  const { ja, en } = context.languages;
+  assert.deepEqual(Object.keys(ja).sort(), Object.keys(en).sort());
+  for (const [key, value] of Object.entries(ja)) {
+    assert.ok(value.trim() && en[key].trim(), 'empty ' + key);
+  }
+  for (const match of src.matchAll(/data-i18n(?:-title|-aria-label)?="([^"]+)"/g)) {
+    assert.ok(Object.hasOwn(ja, match[1]), 'missing ' + match[1]);
+  }
+  for (const match of src.matchAll(/(?:translate|toast|warn)\('([^']+)'/g)) {
+    assert.ok(Object.hasOwn(ja, match[1]), 'missing ' + match[1]);
+  }
+  assert.match(ja.helpSave, /PNG/);
+  assert.match(en.helpSave, /PNG/);
+  assert.equal(en.helpTitle, 'How to use & notes');
+  assert.equal(ja.helpTitle, '使い方と注意事項');
 });

@@ -1,6 +1,6 @@
 # Release workflow / リリース手順
 
-[The app release workflow](../.github/workflows/release.yml) is separate from GitHub Pages and Cloudflare previews. This template keeps the `OWNER` placeholder. Merging a change here does not automatically create a tag or GitHub Release.
+[The app release workflow](../.github/workflows/release.yml) is separate from GitHub Pages and Cloudflare previews. This repository is configured for Time Brush. A qualifying merge to `main` runs validation and the publication job. Leave the merge to the owner.
 
 1. In `app.config.json`, set `repository.owner` and `repository.name` to the actual GitHub names. Use a stable `version` in `X.Y.Z` form (e.g. `1.0.0`, no leading zeros, prerelease or build suffix). Use lowercase ASCII letters and digits for `slug`, with single hyphens between groups, e.g. `tap-counter`. Release checks are stricter than the JSON schema.
 2. For each release, bump the version and add non-empty `docs/releases/vX.Y.Z.md` with the changes, checks and known limitations. Keep both standalone builds enabled and their output paths relative to and inside the checkout. Update the changelog and both READMEs as needed.
@@ -12,7 +12,7 @@
 
 ## 日本語
 
-[アプリのリリース](../.github/workflows/release.yml)はGitHub PagesやCloudflareのプレビューとは別です。このテンプレートでは所有者名を仮の `OWNER` のままにしているため、マージしてもタグとGitHub Releaseは自動作成されません。
+[アプリのリリース](../.github/workflows/release.yml)はGitHub PagesやCloudflareのプレビューとは別です。このリポジトリではTime Brushの設定が済んでいます。公開条件を満たした変更を所有者が `main` にマージすると、検証と公開のジョブが動きます。
 
 1. `app.config.json` の `repository.owner` と `repository.name` に実際のGitHubの所有者名とリポジトリ名を設定します。`version` は安定版の `X.Y.Z` 形式（例：`1.0.0`）です。各数値の先頭に余分なゼロを付けず、プレリリースやビルド情報も付けません。`slug` は半角英小文字と数字を使い、`tap-counter` のように単語をハイフン1つでつなぎます。リリース時の検査はJSONスキーマより厳しくなっています。
 2. リリースごとにバージョンを上げ、`docs/releases/vX.Y.Z.md` に変更内容・検証結果・既知の制約を書きます。通常版と自己展開版を両方とも有効にし、出力先はリポジトリ内の相対パスで指定します。必要に応じて変更履歴と日英READMEも更新します。

@@ -1,5 +1,6 @@
 """Package or verify the tracked template source ZIP, including screenshots and dotfiles."""
 import argparse
+import json
 from pathlib import Path
 import subprocess
 import zipfile
@@ -10,6 +11,9 @@ args = parser.parse_args()
 root = Path(__file__).resolve().parent.parent
 output = root / "htmlapps-template.zip"
 excluded = {"htmlapps-template.zip", ".github/workflows/refresh-template-assets-once.yml"}
+# The standalone copy is tracked for convenient use, but this ZIP is source only.
+config = json.loads((root / "app.config.json").read_text(encoding="utf-8"))
+excluded.add(config["repository"]["name"].removeprefix("htmlapps-") + ".html")
 tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode("utf-8").split("\0")
 names = sorted(name for name in tracked if name and name not in excluded)
 for name in names:

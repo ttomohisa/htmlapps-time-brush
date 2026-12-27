@@ -1,15 +1,15 @@
 {
   "$schema": "./schemas/app-config.schema.json",
-  "name": "Single HTML App Starter",
-  "nameJa": "単一HTMLアプリ スターター",
-  "slug": "single-html-app-starter",
-  "version": "1.4.0",
-  "description": "Count characters, words, and lines as you type.",
-  "descriptionJa": "文字数・単語数・行数を確認できます。",
+  "name": "Time Brush",
+  "nameJa": "そこだけ巻き戻し",
+  "slug": "time-brush",
+  "version": "1.0.0",
+  "description": "Pick a still from your video and paint in part of another moment.",
+  "descriptionJa": "動画から好きな一瞬を切り出し、選んだ場所だけ別の時刻の映像に差し替えます。",
   "defaultLanguage": "auto",
   "repository": {
-    "owner": "OWNER",
-    "name": "single-html-app-template"
+    "owner": "ttomohisa",
+    "name": "htmlapps-time-brush"
   },
   "build": {
     "output": "dist/index.html",

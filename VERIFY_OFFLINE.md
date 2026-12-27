@@ -1,38 +1,31 @@
-# Offline Verification
+# Verify Time Brush
 
-1. Run `build-standalone.bat`.
-2. Open `dist/index.html` and `dist/index.self-extract.html` directly.
-3. Open browser developer tools and clear the Network panel.
-4. Enable offline mode or disconnect the device.
-5. Reload the local HTML.
-6. Exercise every core input, editing, preview, worker, and export flow.
-7. Confirm there is no failed external resource request and no console error.
-8. Change the suggested output filename, export, and confirm both the filename and file contents are correct.
-9. If the app can replace its primary input while processing, change the input mid-process and confirm no stale result from the old input appears.
-10. Confirm output files still open correctly.
+Run the PowerShell preflight and repository check in the [README](README.md). The check builds both editions, compares the root copy with the readable HTML and verifies that the ASCII self-extract loader restores the same bytes.
 
-For GitHub Pages, one initial request downloads the HTML. Clear the Network panel after the page has loaded, then test the complete app flow.
+## Browser checks
 
+Use Node.js 24 and the same Playwright version as the workflows. Browser tooling is for development only. Run from the repository root in PowerShell.
 
-## Self-extracting variant
+```powershell
+npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.58.2
+npx playwright install chromium firefox webkit
+node --test tests/release.test.cjs tests/webrtc-scan-guide.test.mjs tests/webrtc-camera.test.mjs tests/webrtc-lifecycle.test.mjs tests/component-contracts.test.cjs tests/preview-cleanup.test.cjs tests/preview-browser.test.cjs
+foreach ($engine in @('chromium','firefox','webkit')) {
+  $env:BK_BROWSER = $engine
+  node tests/starter-layout.browser.cjs
+  node tests/starter-behavior.browser.cjs
+  node tests/components.browser.cjs
+}
+```
 
-Open `dist/index.html` first and confirm that the browser favicon and upper-left application brand icon use the same artwork from `assets/favicon.svg`. Then open `dist/index.self-extract.html` directly, confirm that the loading screen text is readable, the same favicon as `dist/index.html` is visible, and the loading screen disappears. Repeat the same offline checks and verify that the browser console contains no decompression or CSP errors. `scripts/verify-self-extract.ps1` also enforces an ASCII-only loader and byte-for-byte restoration of the readable HTML.
-## Optional WebRTC QR pairing component
+The two starter-named entry points now exercise Time Brush. The layout check uses the readable and self-extracting HTML over `file://`. The workflow check also uses an ephemeral loopback HTTP server to exercise language storage across reloads and detect requests after the initial HTML load. Synthetic media is in `tests/fixtures/`. To regenerate it, use FFmpeg 7 with libvpx and libx264 and run `node tests/fixtures/generate.cjs`.
 
-The starter does not enable WebRTC by default. If the application copies `components/webrtc-qr-pairing.html`, verify the connection behavior separately in addition to the normal no-CDN/API checks:
+## Manual checks
 
-1. Confirm `RTCPeerConnection` is created with `iceServers: []`.
-2. Confirm no signaling server, STUN, TURN, WebSocket, fetch/XHR API, or runtime CDN was added.
-3. Complete a host → joining device → host QR exchange on the same reachable LAN.
-4. Confirm Offer/Answer QR data is not shown until ICE gathering reaches `complete`.
-5. Deny camera permission and confirm the manual copy/paste signaling fallback remains usable.
-6. Test connect → disconnect → reconnect repeatedly so stale PeerConnection/DataChannel events do not corrupt the next attempt.
-7. Test a pre-connect joining-side ICE failure and confirm the Answer QR is regenerated with a fresh PeerConnection/session.
-8. Force a network failure (for example, a guest network or client-isolation environment) and confirm diagnostics explain candidate/route state without exposing IP addresses.
-
-`connect-src 'none'` remains expected. The direct WebRTC DataChannel is intentional peer-to-peer application traffic, not a hidden runtime dependency.
-
-
-## Additional regression checks
-
-Check actual downloaded bytes and file names, denied storage/clipboard, Undo after a newer edit, no HTTP(S) request from the local page, Japanese/English, and both HTML variants. Native sharing is an explicit user-initiated transfer; it is not background network access or proof of recipient delivery. Verify the OS file picker, camera permission, actual QR handoff and native sharing on supported devices separately from Playwright.
+1. Open each HTML directly with networking disabled. Check that the brand icon and favicon match `assets/favicon.svg`, the loader disappears and the Japanese text is readable. Exercise the header, Help, About and full license at short and narrow viewport sizes.
+2. Use **Remove the bus** and **Compare**. The cat should hold its pose. Clear, undo, redo, add a brush mark, erase it, change the feather radius and try the keyboard controls in Help.
+3. Open each test clip. Select the red centre at 2 seconds and move the selection to 0 seconds. The centre should turn blue while the corner stays yellow. Check portrait and rotated media. For a steady handheld clip, check a manual shift and automatic alignment.
+4. Enter a different filename and download with the guide or original comparison visible. Verify the PNG name, orientation, dimensions and pixels. It should show the composite without the guide.
+5. Try an invalid file, cancel a slow import and replace a pending source. A late result must never overwrite a newer photo or enable saving the previous result.
+6. On a phone, check both pickers, touch drawing, tab switching, orientation changes and the final download in the device browser. Emulation does not cover OS media or file dialogs.
+7. Inspect network requests and console errors. A hosted copy should load just the HTML. Local Blob URLs are expected. Opening the explicit GitHub link is a separate navigation.
