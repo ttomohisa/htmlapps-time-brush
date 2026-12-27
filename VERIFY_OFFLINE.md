@@ -20,6 +20,8 @@ foreach ($engine in @('chromium','firefox','webkit')) {
 
 The two starter-named entry points now exercise Time Brush. The layout check uses the readable and self-extracting HTML over `file://`. The workflow check also uses an ephemeral loopback HTTP server to exercise language storage across reloads and detect requests after the initial HTML load. Synthetic media is in `tests/fixtures/`. To regenerate it, use FFmpeg 7 with libvpx and libx264 and run `node tests/fixtures/generate.cjs`.
 
+If a clip fails to load, the test requires an independent native video element to report a decode or format error and checks the app's recovery controls. Windows WebKit can claim support for both codecs and still reject the files. Both validation workflows therefore also open their generated artifacts on Ubuntu WebKit with `BK_REQUIRE_ALL_MEDIA=1`. This check requires all four clips to decode, align and export successfully.
+
 ## Manual checks
 
 1. Open each HTML directly with networking disabled. Check that the brand icon and favicon match `assets/favicon.svg`, the loader disappears and the Japanese text is readable. Exercise the header, Help, About and full license at short and narrow viewport sizes.

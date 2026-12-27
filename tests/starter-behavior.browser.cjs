@@ -270,7 +270,8 @@ async function nativeDecode(page, name) {
 
 async function checkVideo(page) {
   const decoded = [];
-  for (const name of ['landscape.webm', 'portrait.webm', 'landscape.mp4', 'rotated.mp4']) {
+  const clips = ['landscape.webm', 'portrait.webm', 'landscape.mp4', 'rotated.mp4'];
+  for (const name of clips) {
     const mobile = name === 'portrait.webm' || name === 'rotated.mp4';
     await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1360, height: 900 });
     const fileInput = page.locator(mobile ? '#anyFile' : '#videoFile');
@@ -363,8 +364,9 @@ async function checkVideo(page) {
     assert.equal(await page.locator('#offset').textContent(), '0, 0 px');
     assert.equal(await page.locator('#outputFilename').inputValue(), 'time-brush');
   }
-  // Require real decoded landscape and portrait clips on all VP8-capable targets.
-  if (engine !== 'webkit' || process.platform !== 'win32') {
+  if (process.env.BK_REQUIRE_ALL_MEDIA === '1') {
+    assert.deepEqual(decoded, clips, 'All four videos must decode on the media runner');
+  } else if (engine !== 'webkit' || process.platform !== 'win32') {
     assert.ok(decoded.includes('landscape.webm') && decoded.includes('portrait.webm'));
   }
   console.log('Time Brush native video decoding', engine, decoded.join(', ') || 'no supported system decoder');
@@ -567,7 +569,7 @@ async function main() {
   try {
     await scenario(browser, 'demo, PNG pixels, keyboard and undo', checkSample);
     await scenario(browser, 'self-extract, touch brush and eraser', checkTouch, { url: packed, phone: true });
-    await scenario(browser, 'landscape, portrait, rotation and alignment', checkVideo);
+    await scenario(browser, 'video import, geometry and error recovery', checkVideo);
     await scenario(browser, 'invalid files, retry and name limits', checkInvalid);
     await scenario(browser, 'cancel, replacement and stale callbacks', checkRaces, { init: delayMedia });
     await scenario(browser, 'storage and clipboard denied', checkDenied, { init: denyStorageAndCopy });

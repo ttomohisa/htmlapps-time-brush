@@ -26,6 +26,7 @@ on:
       - "scripts/build-self-extract.ps1"
       - "scripts/verify-self-extract.ps1"
       - ".github/workflows/build-standalone.yml"
+      - ".github/workflows/verify-webkit-media.yml"
       - ".github/workflows/preview*.yml"
       - ".github/scripts/preview-cleanup.cjs"
       - ".github/scripts/preview-browser.cjs"
@@ -99,3 +100,10 @@ jobs:
             dist/.nojekyll
           if-no-files-found: error
           retention-days: 14
+
+  webkit-media:
+    needs: build
+    uses: ./.github/workflows/verify-webkit-media.yml
+    with:
+      artifact: standalone-html-${{ github.event.pull_request.head.sha || github.sha }}
+      stem: dist/index
