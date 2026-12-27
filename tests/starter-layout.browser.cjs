@@ -286,17 +286,22 @@ async function checkAreaControls(page, width, language) {
   assert.equal(await zoom.locator('span').textContent(), language === 'ja' ? '前後1秒' : '±1 sec');
   if (mobile) await zoom.tap();
   else await zoom.click();
+  // Read both boxes together, before the animation frames in checkControls.
+  // With reduced motion the active frame should already be fully in view.
+  const [strip, target] = await page.locator('#film').evaluate(film =>
+    [film, film.querySelector('button[aria-pressed=true]')].map(el => {
+      const { left, right, bottom, width } = el.getBoundingClientRect();
+      return { left, right, bottom, width };
+    }));
+  assert.ok(target.width >= 44 && target.left >= strip.left && target.right <= strip.right, label + ' selected frame');
+  if (mobile) {
+    const bar = await page.locator('#pages').boundingBox();
+    assert.ok(target.bottom <= bar.y + 1, label + ' frame above mobile navigation');
+  } else await checkControls('#earlier, #later');
   await checkControls('#zoom, #recenter');
   const pane = await page.locator('#detail').boundingBox();
   const picture = await page.locator('#photo').boundingBox();
   assert.ok(pane && pane.width > 80 && pane.x >= picture.x + picture.width, label + ' close-up beside photo');
-  const strip = await page.locator('#film').boundingBox();
-  const target = await page.locator('#film button[aria-pressed=true]').boundingBox();
-  assert.ok(target.x >= strip.x && target.x + target.width <= strip.x + strip.width, label + ' selected frame');
-  if (mobile) {
-    const bar = await page.locator('#pages').boundingBox();
-    assert.ok(target.y + target.height <= bar.y + 1, label + ' frame above mobile navigation');
-  } else await checkControls('#earlier, #later');
   await zoom.click();
   if (mobile) await page.locator('[data-mobile-page-target=tools]').tap();
   await checkControls('#areaPicker, #clear, .add-strokes');

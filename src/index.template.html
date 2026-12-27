@@ -403,7 +403,9 @@
       .app-confirm-button { min-height: 48px; font-size: 14px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+      /* Even a fractional transition can make WebKit measure the previous
+         strip width while centering the selected frame. */
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation-duration: .01ms !important; }
     }
 
     /* Time Brush. A single stage stays in place when the mobile control page changes. */
