@@ -2,6 +2,8 @@
 
 ## 1.1.0
 
+- Zoom in with **±1 sec** to compare up to 25 moments around the whole photo or a numbered area. See the selected area beside the composite, choose a frame and recenter without disturbing other areas.
+- Keep the time controls in place when moving from keyboard selection to a pointer click.
 - Follow a felt cat and a miniature bus past a lakeside gate at sunset in the new offline sample.
 - Play the original five seconds above the current photo. Stop, tap the movie or press Escape to return to the same edit.
 - Preserve the original pixels at feathered edges when the first selection has the same time and position as the base.

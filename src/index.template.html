@@ -482,6 +482,18 @@
       isolation: isolate;
     }
     .picture { position: relative; width: min(100%, calc(max(320px, 54dvh) * var(--ratio, 1))); min-width: 0; }
+    #detail { display: none; width: 100%; height: auto; max-height: max(290px, 42dvh); object-fit: contain; }
+    .stage.has-detail:has(#movie[hidden]) {
+      grid-template-columns: minmax(0, var(--scene-width)) minmax(0, 1fr);
+      column-gap: 10px;
+      background: transparent;
+    }
+    .stage.has-detail:has(#movie[hidden]) :is(.picture, #detail) {
+      display: block;
+      border-radius: 9px;
+      overflow: hidden;
+    }
+    .stage.has-detail #detail[aria-busy=true] { visibility: hidden; }
     #photo {
       display: block;
       width: 100%;
@@ -625,7 +637,25 @@
     .add-strokes input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
     .add-strokes:has(:disabled) { opacity: .55; cursor: default; }
     .add-strokes + .range-setting { padding-top: 0; }
-    .transport { display: flex; align-items: center; gap: 4px; margin: 1px -5px; }
+    .transport { display: flex; align-items: center; gap: 4px; margin: 5px 0 6px -5px; }
+    .transport #zoom {
+      flex: none;
+      padding-inline: 10px;
+      margin-left: 4px;
+      font-size: 13px;
+      color: var(--accent);
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .transport #zoom[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+    #zoom[aria-pressed=true] .plus { display: none; }
+    .window-info {
+      display: flex; gap: 6px; align-items: center; justify-content: space-between;
+      color: var(--muted); font-size: 13px; border-top: 1px solid var(--line);
+    }
+    #recenter { padding: 5px; margin-right: -5px; font-size: 12px; color: var(--accent); }
+    #recenter:enabled:hover { background: var(--accent-soft); }
+    #recenter:disabled { opacity: 1; color: var(--muted); background: transparent; }
     .editor input[type=range] {
       display: block;
       min-width: 0;
@@ -662,6 +692,44 @@
     }
     .frame:is(:hover, [aria-pressed=true]) { color: var(--accent); font-weight: 700; }
     .frame:is(:hover, [aria-pressed=true]) canvas { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .strip { min-width: 0; }
+    .strip .scroll-frames { display: none; }
+    .strip:has(.close-up) { display: flex; align-items: center; gap: 8px; }
+    @media (min-width: 821px) {
+      .strip:has(.close-up) .scroll-frames {
+        display: inline-flex; padding: 0; flex: none; color: var(--accent); background: var(--accent-soft);
+      }
+      .strip:has(.close-up) .scroll-frames:disabled { color: var(--muted); background: var(--surface-muted); }
+    }
+    .film.close-up {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      gap: 6px;
+      padding: 5px 4px;
+      margin: 0 -4px;
+      overflow-x: auto;
+      overflow-anchor: none;
+      overscroll-behavior-inline: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line-strong) transparent;
+    }
+    .close-up .frame {
+      flex: 0 0 calc((100% + 6px) / var(--columns, 7) - 6px);
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      border: 2px solid transparent;
+      border-radius: 9px;
+      padding: 2px;
+      font-size: 12px;
+    }
+    .close-up .frame canvas { height: auto; max-height: 88px; object-fit: contain; aspect-ratio: auto; background: #25322f; }
+    .close-up .frame:is(:hover, [aria-pressed=true]) canvas { outline: 0; }
+    .close-up .frame:is(:hover, [aria-pressed=true]) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .close-up .frame canvas[data-loading] { background: var(--surface-muted); }
     .guidance { min-height: 44px; margin-top: 6px; color: var(--muted); font-size: 12px; }
     .demo-actions { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 6px; }
     .demo-actions:has(#quick[hidden]) { display: none; }
@@ -725,9 +793,11 @@
     #openProgress { accent-color: var(--accent); }
     .app-mobile-bottom-bar { display: none; }
     .mobile-source { display: none; }
+    /* Keep the keyboard instructions after the timeline. Losing focus on
+       pointerdown must not move a button before pointerup reaches it. */
     .studio:has(#photo:focus-visible) #keys {
       display: block; position: static; width: auto; height: auto; margin-top: 8px;
-      line-height: 1.6; font-size: 12px; color: var(--muted);
+      white-space: normal; line-height: 1.6; font-size: 12px; color: var(--muted);
     }
     @media (max-width: 1020px) {
       .editor { gap: 12px; grid-template-columns: minmax(0,1fr) 294px; }
@@ -779,7 +849,17 @@
       .time { padding-top: 10px; }
       .moments label > span { font-size: 12px; gap: 5px; }
       .moments .value { font-size: 14px; }
-      .transport { margin-block: 0; }
+      .transport { margin-block: 4px; }
+      .transport #zoom { font-size: 12px; padding-inline: 6px; gap: 4px; margin-left: 0; }
+      .window-info { font-size: 12px; }
+      .stage.has-detail:has(#movie[hidden]) { column-gap: 6px; }
+      #detail { max-height: max(130px, 32dvh); }
+      .editor:not([data-page=time]) .stage.has-detail:has(#movie[hidden]) {
+        grid-template-columns: minmax(0, 1fr); background: #24312e;
+      }
+      .editor:not([data-page=time]) .stage.has-detail:has(#movie[hidden]) #detail { display: none; }
+      .close-up .frame { flex-basis: clamp(68px, calc(59px * var(--thumb-ratio) + 8px), 100px); }
+      .close-up .frame canvas { max-height: 66px; }
       .film { grid-template-columns: repeat(9, minmax(60px, 1fr)); overflow-x: auto; overscroll-behavior-inline: contain; padding: 4px; margin: -4px; gap: 6px; }
       .film .frame { font-size: 11px; }
       .guidance { min-height: 0; margin-top: 8px; }
@@ -848,35 +928,50 @@
       #playSample:not([hidden]) + .preview-actions .toggle svg { display: none; }
     }
     @media (max-width: 820px) and (max-height: 735px) {
-      .page-intro, .guidance:has(#quick:not([hidden])) #hint { display: none; }
+      .page-intro { display: none; }
+    }
+    @media (max-width: 820px) and (max-height: 800px) {
+      .time:not(:has(.close-up)) .guidance:has(#quick:not([hidden])) #hint { display: none; }
       .time { display: flex; flex-direction: column; }
-      .guidance:has(#quick:not([hidden])) { order: -1; margin: 0 0 7px; }
+      .time:not(:has(.close-up)) .guidance:has(#quick:not([hidden])) { order: -1; margin: 0 0 7px; }
+    }
+    /* Fit the full transport above the fixed bar at 320 × 568, keeping
+       the same 44 px touch targets and the photo's full width. */
+    @media (max-width: 820px) and (max-height: 620px) {
+      :root { --header-height: 50px; }
+      .header-inner { padding-block: 3px; }
+      .main { padding-top: 4px; }
+      .preview-toolbar { min-height: 44px; }
+      .time { padding-top: 6px; }
+      .app-mobile-bottom-bar { padding-block: 3px calc(3px + env(safe-area-inset-bottom)); }
+      .app-mobile-bottom-bar button { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; }
     }
     @media (max-height: 460px) {
       .app-confirm-dialog { overflow: auto; max-height: calc(100dvh - 8px); }
       .app-confirm-header { position: sticky; top: 0; background: var(--surface); }
       .app-confirm-actions { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .page-intro { display: none; }
-      .app-mobile-bottom-bar { padding-block: 3px calc(3px + env(safe-area-inset-bottom)); }
-      .app-mobile-bottom-bar button { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; }
     }
     /* Short landscape phones put the active controls beside the image. */
     @media (min-width: 540px) and (max-width: 820px) and (max-height: 460px) {
-      :root { --header-height: 50px; }
-      .header-inner { padding-block: 3px; }
       .main { max-width: none; padding: 6px 10px; }
       .editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, 42%); align-items: start; gap: 6px 10px; }
       .picker { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
       .drop { flex: 1 0 290px; }
       .picker-info, .picker-info:has(#sample:not([hidden])) { min-width: 0; margin: 0; }
       .studio { display: contents; }
-      .preview-toolbar { grid-area: 2 / 1; min-height: 44px; }
+      .preview-toolbar { grid-area: 2 / 1; }
       .preview-actions .toggle { padding-inline: 5px; font-size: 11px; }
       .stage { grid-area: 3 / 1; align-self: start; }
       .picture { width: min(100%, calc(max(115px, 100dvh - 214px) * var(--ratio, 1))); }
       .studio:has(#photo:focus-visible) #keys { grid-area: 4 / 1; }
       .app-mobile-page { grid-area: 2 / 2 / 5 / 3; min-width: 0; }
       .time { padding: 0; }
+      .transport #zoom { padding-inline: 4px; }
+      .transport #zoom svg, #recenter svg { display: none; }
+      .window-info { margin-top: 0; font-size: 11px; }
+      .close-up .frame { flex-basis: clamp(64px, calc(44px * var(--thumb-ratio) + 8px), 86px); }
+      .close-up .frame canvas { max-height: 48px; }
       .moments label > span { flex-direction: column; gap: 0; padding: 3px 1px; }
       .moments label > span > svg { display: none; }
       .guidance:has(#quick:not([hidden])) { margin-bottom: 3px; }
@@ -1028,10 +1123,10 @@
               <span id="movieProgress" aria-hidden="true"></span>
             </div>
           </div>
+          <canvas id="detail" width="1" height="1" role="img"></canvas>
           <span class="overlay" id="original" data-i18n="original" hidden></span>
           <span class="overlay" id="seeking" data-i18n="seeking" role="status" hidden></span>
         </div>
-        <span class="sr-only" id="keys" data-i18n="keys"></span>
         <span class="sr-only" id="coordinates" aria-live="polite"></span>
         <section class="time app-mobile-page" id="time" data-i18n-aria-label="time">
           <fieldset class="segments moments" id="moments">
@@ -1049,8 +1144,23 @@
             <button type="button" id="back" class="button quiet" data-i18n-aria-label="back" data-i18n-title="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M18 5 9 12l9 7z"/></svg></button>
             <input id="seek" type="range" min="0" max="500" step="1" value="250" data-i18n-aria-label="seek">
             <button type="button" id="forward" class="button quiet" data-i18n-aria-label="forward" data-i18n-title="forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M6 5l9 7-9 7z"/></svg></button>
+            <button type="button" id="zoom" class="button" aria-pressed="false" aria-controls="film windowInfo detail">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg>
+              <span data-i18n="zoom"></span>
+            </button>
           </div>
-          <div class="film" id="film" role="group" data-i18n-aria-label="candidates"></div>
+          <div class="window-info" id="windowInfo" hidden>
+            <span id="interval"></span>
+            <button type="button" id="recenter" class="button quiet">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M3 12h6m-3-3 3 3-3 3m15-3h-6m3-3-3 3 3 3"/></svg>
+              <span data-i18n="recenter"></span>
+            </button>
+          </div>
+          <div class="strip">
+            <button type="button" class="button scroll-frames" id="earlier" aria-controls="film" data-i18n-title="earlier" data-i18n-aria-label="earlier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+            <div class="film" id="film" role="group" data-i18n-aria-label="candidates"></div>
+            <button type="button" class="button scroll-frames" id="later" aria-controls="film" data-i18n-title="later" data-i18n-aria-label="later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          </div>
           <div class="guidance">
             <span id="hint"></span>
             <div class="demo-actions">
@@ -1059,6 +1169,7 @@
             </div>
           </div>
         </section>
+        <span class="sr-only" id="keys" data-i18n="keys"></span>
       </div>
 
       <div class="panel status-panel" id="progress" hidden>
@@ -1195,6 +1306,7 @@
         <li data-i18n="helpBase"></li>
         <li data-i18n="helpMask"></li>
         <li data-i18n="helpTime"></li>
+        <li data-i18n="helpZoom"></li>
         <li data-i18n="helpAreas"></li>
         <li data-i18n="helpSave"></li>
       </ol>
@@ -1385,6 +1497,15 @@
           "forward": "0.05秒進める",
           "seek": "時刻を選択",
           "candidates": "別の時刻の候補",
+          "zoom": "前後1秒",
+          "zoomIn": "前後1秒を拡大",
+          "zoomOut": "動画全体の時間表示に戻す",
+          "recenter": "今の時刻を中心に",
+          "detail": "{target}の拡大表示",
+          "nearby": "{target}の前後のコマ",
+          "earlier": "前の候補を表示",
+          "later": "次の候補を表示",
+          "hintZoom": "コマの列は横にスクロールできます。「前後1秒」をもう一度押すと動画全体に戻ります。",
           "hintBase": "残したい瞬間を選び、写真の上で差し替える場所を囲みます。",
           "hintSwitch": "写真全体の時刻を調整中です。各範囲の時刻は変わりません。",
           "hintPatch": "別の場所を囲むと、新しい範囲として時刻を選べます。",
@@ -1454,6 +1575,7 @@
           "helpBase": "「写真全体」で残したい瞬間を選びます。候補の画像、スライダー、左右のボタンで時刻を変えられます。",
           "helpMask": "「四角」で囲むか「ブラシ」で塗るたびに、別の番号の範囲ができます。「この範囲に描き足す」をオンにすると、同じ番号のまま追加できます。スマホでは「範囲」でツールを選びます。",
           "helpTime": "写真の下で範囲の番号を選び、その場所の候補やスライダーで時刻を決めます。スマホでは「時間」を開きます。「写真全体」を変えても、各範囲の時刻はそのままです。",
+          "helpZoom": "「前後1秒」で現在の時刻の前後を拡大します。範囲を選ぶと、その部分も写真の横に大きく表示します。コマの列は横にスクロールでき、左右の矢印キーでも選べます。「今の時刻を中心に」で表示区間を移動し、「前後1秒」をもう一度押すと動画全体に戻ります。",
           "helpSave": "「元と比較」で確認し、ファイル名を決めて「PNGで保存」を押します。スマホでは「保存」を開きます。長辺最大1,920 pxの合成写真を保存します。",
           "helpEditing": "自然につなぐコツ",
           "helpGuide": "「範囲を表示」で枠を隠し、「境界のぼかし」でつなぎ目を調整します。ブラシの太さは写真の短辺に対する割合です。選択枠や比較表示は出力に含まれません。",
@@ -1502,6 +1624,15 @@
           "forward": "Forward 0.05 seconds",
           "seek": "Choose a time",
           "candidates": "Frame suggestions",
+          "zoom": "±1 sec",
+          "zoomIn": "Zoom in to one second on either side",
+          "zoomOut": "Return to the full timeline",
+          "recenter": "Center on time",
+          "detail": "Close-up of {target}",
+          "nearby": "Nearby frames for {target}",
+          "earlier": "Show earlier frames",
+          "later": "Show later frames",
+          "hintZoom": "Scroll sideways to compare frames. Press ±1 sec again to see the full timeline.",
           "hintBase": "Choose a moment to keep, then drag over the area to replace.",
           "hintSwitch": "Changing the whole photo keeps each area at its own time.",
           "hintPatch": "Draw another area to choose a different time for it.",
@@ -1571,6 +1702,7 @@
           "helpBase": "Choose Whole photo and find a moment to keep using the thumbnails, slider or step buttons.",
           "helpMask": "Each Box or Brush stroke creates a numbered area. Turn on Add to this area to extend the current one. On phones, open Select to find these tools.",
           "helpTime": "Choose an area number below the photo and use its close-ups or the slider to pick a time. On phones, open Time. Changing Whole photo keeps the times of all areas.",
+          "helpZoom": "Press ±1 sec to zoom in on the second before and after the selected time. A selected area also appears in close-up beside the photo. Scroll sideways or use the left and right arrow keys on the thumbnails. Choose Center on time to move the interval, or press ±1 sec again for the full timeline.",
           "helpSave": "Use Compare, edit the filename and select Download PNG. On phones, open Save. The result is a composite still up to 1,920 px on the long edge.",
           "helpEditing": "Blending the frames",
           "helpGuide": "Toggle Selection guides and adjust Feather to blend the edges. Brush size is a percentage of the shorter side. Guides and the original comparison are never exported.",
@@ -1809,6 +1941,7 @@
         button.addEventListener('click', () => {
           switchPage(button.dataset.mobilePageTarget);
           revealPhoto();
+          if (button.dataset.mobilePageTarget === 'time' && active.zoom) revealTimeline();
         });
       }
 
@@ -1923,18 +2056,7 @@
         $('#baseTime').checked = s.mode === 0;
         $('#baseValue').textContent = timeText(s.baseTime);
         syncAreas(s);
-        const cs = momentTime(s);
-        $('#seek').max = s.end;
-        $('#seek').value = cs;
-        $('#seek').setAttribute('aria-valuetext', timeText(cs));
-        $('#back').disabled = cs === 0 || Boolean(s.gesture);
-        $('#forward').disabled = cs === s.end || Boolean(s.gesture);
-        for (const item of s.film) {
-          item.button.disabled = Boolean(s.gesture);
-          item.button.setAttribute('aria-pressed', String(item.time === cs));
-          item.label.textContent = timeText(item.time, false);
-          item.button.setAttribute('aria-label', translate('seek') + ' ' + timeText(item.time));
-        }
+        syncTimeline(s);
         const quick =
           !s.file &&
           s.areas.length === 1 &&
@@ -1950,7 +2072,7 @@
         $('#quick').disabled = $('#quickCat').disabled = !usable;
         $('#quickLabel').textContent = translate(removed ? 'restoreBus' : 'removeBus');
         $('#hint').textContent = translate(
-          quick
+          s.zoom ? 'hintZoom' : quick
             ? removed
               ? 'hintDone'
               : 'hintQuick'
@@ -2006,6 +2128,7 @@
         s.controller.abort();
         releaseVideo(s);
         if (s.animation) cancelAnimationFrame(s.animation);
+        releaseZoom(s);
         for (const bitmap of [
           ...s.frames,
           s.output,
@@ -2025,6 +2148,16 @@
         AppToast.dismiss();
         photo.width = photo.height = 1;
         $('#film').replaceChildren();
+        $('#film').classList.remove('close-up');
+        $('#film').removeAttribute('aria-busy');
+        $('#film').style.removeProperty('--thumb-ratio');
+        $('#film').style.removeProperty('--columns');
+        $('#film').scrollLeft = 0;
+        $('#windowInfo').hidden = true;
+        $('#interval').textContent = '';
+        $('#zoom').setAttribute('aria-pressed', 'false');
+        $('#seek').min = 0;
+        $('#seek').removeAttribute('aria-describedby');
         $('#areaPicker').replaceChildren();
         $('#areaMarkers').replaceChildren();
         for (const label of all('.area-moment').slice(1)) label.remove();
@@ -2055,6 +2188,7 @@
           playFrame: null,
           frames: [],
           film: [],
+          zoom: null,
           decoding: false,
           nextThumb: 0,
           shown: [-1, -1],
@@ -2149,8 +2283,9 @@
         if (!Number.isFinite(duration) || duration < 0.01 || duration > 3600) throw new Error('badDuration');
         s.intrinsic = [w, h];
         s.duration = Math.round(duration * 100);
-        // Seeking to duration itself can select an empty last frame.
-        s.end = Math.max(0, Math.ceil(duration * 100) - 1);
+        // Stay strictly before the end. Compare in seconds because multiplying
+        // 0.07 by 100 rounds just above 7, which would admit an empty frame.
+        s.end = s.duration / 100 < duration ? s.duration : s.duration - 1;
       }
 
       // "seeked" updates currentTime before some decoders replace the picture
@@ -2358,14 +2493,24 @@
         void pump(s);
       }
 
-      function drawFrame(s, target, cs) {
+      function drawFrame(s, target, cs, crop) {
         const ctx = target.getContext('2d');
-        if (s.sample) drawSample(ctx, s.sample, cs / 100);
-        else {
+        // Zoom thumbnails draw just the region into a small canvas. Work in
+        // oriented output coordinates even for a downscaled or rotated video.
+        const w = crop ? s.w : target.width, h = crop ? s.h : target.height;
+        ctx.save();
+        try {
+          if (crop) {
+            ctx.scale(target.width / crop.w, target.height / crop.h);
+            ctx.translate(-crop.x, -crop.y);
+          }
+          if (s.sample) return drawSample(ctx, s.sample, cs / 100, w, h);
           // Do not leave pixels from the previous seek under transparent video.
           ctx.fillStyle = '#000';
-          ctx.fillRect(0, 0, target.width, target.height);
-          ctx.drawImage(s.video, 0, 0, target.width, target.height);
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(s.video, 0, 0, w, h);
+        } finally {
+          ctx.restore();
         }
       }
 
@@ -2413,17 +2558,33 @@
               sync(s);
               compose(s);
             }
-            if (s.nextThumb === s.film.length) break;
-            const item = s.film[s.nextThumb++];
+            // Only service the visible strip. A new crop, target or interval
+            // replaces the queue without starting a second seek on the video.
+            const zoom = s.zoom;
+            const item = zoom ? zoom.queue.shift() : s.film[s.nextThumb];
+            if (!item) {
+              $('#film').removeAttribute('aria-busy');
+              break;
+            }
+            if (!zoom) s.nextThumb++;
+            if (item.available) continue;
             try {
-              if (s.file) await seekVideo(s, item.time);
-              if (!current(s)) return;
-              drawFrame(s, item.thumb, item.time);
+              const cached = s.shown.indexOf(item.time);
+              if (zoom && cached >= 0) {
+                drawCrop(item.tile, s.frames[cached], zoom.crop);
+              } else {
+                if (s.file) await seekVideo(s, item.time);
+                if (!current(s)) return;
+                if (zoom && s.zoom !== zoom) continue;
+                drawFrame(s, zoom ? item.tile : item.thumb, item.time, zoom?.crop);
+              }
               item.available = true;
-              drawTile(s, item);
+              if (!zoom) drawTile(s, item);
             } catch {
               // The timestamp remains usable even when a single thumbnail is unavailable.
               if (!current(s)) return;
+            } finally {
+              item.tile.removeAttribute('data-loading');
             }
           }
         } finally {
@@ -2475,22 +2636,28 @@
         if (file) void openSource(file);
       });
 
+      function suggestion(s, time, width, height) {
+        const tile = canvas(width, height);
+        const button = document.createElement('button');
+        const label = document.createElement('span');
+        button.className = 'frame';
+        button.type = 'button';
+        label.textContent = timeText(time, false);
+        tile.setAttribute('aria-hidden', 'true');
+        button.append(tile, label);
+        button.addEventListener('click', () => setTime(s, time));
+        return { time, button, tile };
+      }
+
       function createFilm(s) {
         const factor = Math.min(1, 480 / Math.max(s.w, s.h));
         const count = Math.min(s.end + 1, FRAME_COUNT);
         for (let i = 0; i < count; ++i) {
           const time = Math.round((s.end * i) / Math.max(1, count - 1));
-          const tile = canvas(200, 125);
           const thumb = canvas(Math.max(1, Math.round(s.w * factor)), Math.max(1, Math.round(s.h * factor)));
-          const button = document.createElement('button');
-          const label = document.createElement('span');
-          button.className = 'frame';
-          button.type = 'button';
-          tile.setAttribute('aria-hidden', 'true');
-          button.append(tile, label);
-          button.addEventListener('click', () => setTime(s, time));
-          $('#film').append(button);
-          s.film.push({ time, thumb, button, tile, label, available: false });
+          const item = suggestion(s, time, 200, 125);
+          $('#film').append(item.button);
+          s.film.push({ ...item, thumb, available: false });
         }
       }
 
@@ -2521,6 +2688,238 @@
         for (const item of s.film) drawTile(s, item);
       }
 
+      // Twelve samples on either side, including both limits and the exact
+      // chosen centisecond. Clipping produces just one stop at each endpoint.
+      function nearbyTimes(center, end) {
+        const times = new Set();
+        // For a very short clip, sample its available span more finely.
+        const radius = Math.min(100, Math.max(center, end - center));
+        for (let i = -12; i <= 12; i++) times.add(clamp(center + Math.round(i * radius / 12), 0, end));
+        return [...times];
+      }
+
+      function closeUpBounds(s, area, original = false) {
+        if (!area) return { x: 0, y: 0, w: s.w, h: s.h };
+        const b = area.bounds;
+        // Include a little context for thin strokes. A positive translation
+        // moves pixels to the right in the photo, so look left in the source.
+        const w = Math.min(s.w, Math.ceil(Math.max(32, b.w * 1.08, b.h * 0.84)));
+        const h = Math.min(s.h, Math.ceil(Math.max(32, b.h * 1.08, b.w * 0.6)));
+        return {
+          x: clamp(Math.round(b.x + (b.w - w) / 2) - (original ? 0 : area.dx), 0, s.w - w),
+          y: clamp(Math.round(b.y + (b.h - h) / 2) - (original ? 0 : area.dy), 0, s.h - h),
+          w, h,
+        };
+      }
+
+      function drawCrop(target, source, { x, y, w, h }) {
+        target.getContext('2d').drawImage(source, x, y, w, h, 0, 0, target.width, target.height);
+      }
+
+      function releaseZoom(s, keep = []) {
+        if (!s.zoom) return;
+        for (const item of s.zoom.items) {
+          if (!keep.includes(item)) item.tile.width = item.tile.height = 0;
+        }
+        s.zoom = null;
+        const detail = $('#detail');
+        detail.width = detail.height = 1;
+        detail.removeAttribute('aria-label');
+        detail.removeAttribute('aria-busy');
+        $('#stage').classList.remove('has-detail');
+        $('#stage').style.removeProperty('--scene-width');
+      }
+
+      function setWindow(s, center) {
+        const film = $('#film');
+        film.classList.toggle('close-up', center !== null);
+        if (center === null) {
+          releaseZoom(s);
+          film.style.removeProperty('--thumb-ratio');
+          film.style.removeProperty('--columns');
+          film.removeAttribute('aria-busy');
+        } else {
+          const area = s.mode ? s.area : null;
+          const crop = closeUpBounds(s, area);
+          film.style.setProperty('--thumb-ratio', crop.w / crop.h);
+          // Never reuse a pending decode. Completed crops can follow an
+          // overlapping interval, without a second cache per area or seek.
+          const old = s.zoom;
+          const reusable = old && old.area === area && old.strokes === area?.strokes &&
+            old.dx === area?.dx && old.dy === area?.dy ? old.items : [];
+          const scale = 200 / Math.max(crop.w, crop.h);
+          const width = Math.max(1, Math.round(crop.w * scale));
+          const height = Math.max(1, Math.round(crop.h * scale));
+          const items = nearbyTimes(center, s.end).map(time => {
+            const cached = reusable.find(item => item.available && item.time === time);
+            if (cached) return cached;
+            const item = suggestion(s, time, width, height);
+            item.tile.dataset.loading = '';
+            return item;
+          });
+          releaseZoom(s, items);
+          const queue = items.filter(item => !item.available);
+          film.setAttribute('aria-busy', String(queue.length > 0));
+          s.zoom = {
+            area, strokes: area?.strokes, dx: area?.dx, dy: area?.dy, crop, items, queue, center,
+            start: items[0].time, end: items.at(-1).time,
+          };
+          if (area) {
+            const detail = $('#detail');
+            detail.width = crop.w;
+            detail.height = crop.h;
+            // Balance both views at the same height without distorting the source.
+            const share = (s.w / s.h) / (s.w / s.h + crop.w / crop.h);
+            $('#stage').style.setProperty('--scene-width', clamp(share * 100, 32, 61) + '%');
+            $('#stage').classList.add('has-detail');
+          }
+        }
+        film.replaceChildren(...(s.zoom?.items || s.film).map(item => item.button));
+        // A change in position, unlike a seek, can renew an idle queue.
+        queueMicrotask(() => { if (current(s)) void pump(s); });
+      }
+
+      function syncScrollControls() {
+        const film = $('#film');
+        $('#earlier').disabled = film.scrollLeft <= 1;
+        $('#later').disabled = film.scrollLeft + film.clientWidth >= film.scrollWidth - 1;
+        // Load the part the user is looking at first, including after a swipe.
+        // Within each group seek forward to avoid rewinding on every request.
+        const queue = active?.zoom?.queue;
+        if (!queue?.length || !film.clientWidth) return;
+        const view = film.getBoundingClientRect();
+        const visible = new Set(queue.filter(item => {
+          const rect = item.button.getBoundingClientRect();
+          return rect.right > view.left && rect.left < view.right;
+        }));
+        queue.sort((a, b) => Number(visible.has(b)) - Number(visible.has(a)) || a.time - b.time);
+      }
+      $('#film').addEventListener('scroll', syncScrollControls, { passive: true });
+      for (const [id, step] of [['#earlier', -1], ['#later', 1]]) {
+        $(id).addEventListener('click', () => {
+          const film = $('#film');
+          // Keep one thumbnail in common between pages for orientation.
+          const pitch = film.firstElementChild.getBoundingClientRect().width + 6;
+          film.scrollLeft += step * Math.max(1, Math.round(film.clientWidth / pitch) - 1) * pitch;
+        });
+      }
+
+      function revealTimeline() {
+        const film = $('#film');
+        if (!film.clientWidth) return;
+        const bottom = $('#pages').offsetHeight ? $('#pages').getBoundingClientRect().top : innerHeight;
+        const delta = film.getBoundingClientRect().bottom + 6 - bottom;
+        if (delta > 0) window.scrollBy({ top: delta, behavior: 'instant' });
+      }
+
+      function revealSuggestion(center, chosen = $('#film button[tabindex="0"]')) {
+        const film = $('#film');
+        if (!chosen || !film.clientWidth) return;
+        if (active.zoom && $('#earlier').offsetWidth) {
+          // Fit an odd number of full cards between the two page buttons.
+          const { w, h } = active.zoom.crop;
+          const width = clamp(80 * w / h + 14, 70, 140);
+          const columns = clamp(2 * Math.floor(film.clientWidth / width / 2) + 1, 3, 9);
+          film.style.setProperty('--columns', columns);
+        }
+        const delta = chosen.getBoundingClientRect().left - film.getBoundingClientRect().left;
+        if (center || delta < 2 || delta + chosen.offsetWidth > film.clientWidth - 2) {
+          film.scrollLeft += delta + (chosen.offsetWidth - film.clientWidth) / 2;
+        }
+        syncScrollControls();
+      }
+      new ResizeObserver(() => requestAnimationFrame(() => revealSuggestion(true))).observe($('#film'));
+
+      function syncTimeline(s) {
+        const cs = momentTime(s);
+        const area = s.mode ? s.area : null;
+        const old = s.zoom;
+        if (old && (old.area !== area || cs < old.start || cs > old.end)) setWindow(s, cs);
+        else if (old && (old.strokes !== area?.strokes || old.dx !== area?.dx || old.dy !== area?.dy)) {
+          setWindow(s, old.center);
+        }
+        const { zoom } = s;
+        const busy = Boolean(s.gesture);
+        const target = area ? areaText(area) : translate('whole');
+        const button = $('#zoom');
+        button.disabled = busy;
+        button.title = translate(zoom ? 'zoomOut' : 'zoomIn');
+        button.setAttribute('aria-pressed', String(!!zoom));
+        $('#windowInfo').hidden = !zoom;
+        $('#film').setAttribute('aria-label', zoom ? translate('nearby').replace('{target}', target) : translate('candidates'));
+        const seek = $('#seek');
+        seek.min = zoom?.start ?? 0;
+        seek.max = zoom?.end ?? s.end;
+        seek.value = cs;
+        seek.setAttribute('aria-valuetext', timeText(cs));
+        $('#back').disabled = cs === 0 || busy;
+        $('#forward').disabled = cs === s.end || busy;
+        let nearest;
+        for (const item of zoom?.items || s.film) {
+          item.button.disabled = busy;
+          item.button.setAttribute('aria-pressed', String(item.time === cs));
+          item.button.setAttribute('aria-label', translate('seek') + ' ' + timeText(item.time));
+          if (zoom) {
+            item.button.tabIndex = -1;
+            if (!nearest || Math.abs(item.time - cs) < Math.abs(nearest.time - cs)) nearest = item;
+          }
+        }
+        if (!zoom) {
+          seek.removeAttribute('aria-describedby');
+          return;
+        }
+        seek.setAttribute('aria-describedby', 'interval');
+        $('#interval').textContent = timeText(zoom.start, false) + ' – ' + timeText(zoom.end);
+        $('#recenter').disabled = busy || zoom.center === cs;
+        nearest.button.tabIndex = 0;
+        if (ready(s) && nearest.time === cs && !nearest.available) {
+          drawCrop(nearest.tile, s.frames[s.mode], zoom.crop);
+          nearest.available = true;
+          nearest.tile.removeAttribute('data-loading');
+        }
+        if (zoom.selected !== cs) revealSuggestion(zoom.selected === undefined);
+        zoom.selected = cs;
+        if (area) {
+          const detail = $('#detail');
+          const original = s.compare;
+          detail.setAttribute('aria-busy', String(!ready(s)));
+          detail.setAttribute('aria-label', translate('detail').replace('{target}', target) + ' ' +
+            timeText(original ? s.baseTime : cs));
+          if (ready(s)) drawCrop(detail, s.frames[original ? 0 : 1], original ? closeUpBounds(s, area, true) : zoom.crop);
+        }
+      }
+
+      $('#zoom').addEventListener('click', () => {
+        const s = active;
+        setWindow(s, s.zoom ? null : momentTime(s));
+        sync(s);
+        if (s.zoom) revealTimeline();
+        else {
+          const cs = momentTime(s);
+          const closest = s.film.reduce((a, b) => Math.abs(a.time - cs) <= Math.abs(b.time - cs) ? a : b);
+          revealSuggestion(true, closest.button);
+          revealPhoto();
+        }
+      });
+      $('#recenter').addEventListener('click', (event) => {
+        setWindow(active, momentTime(active));
+        sync(active);
+        if (!event.detail) $('#film button[tabindex="0"]').focus({ preventScroll: true });
+      });
+      $('#film').addEventListener('keydown', (event) => {
+        const s = active;
+        if (!s.zoom || event.altKey || event.ctrlKey || event.metaKey) return;
+        const items = s.zoom.items;
+        const index = items.findIndex(item => item.button === event.target);
+        if (index < 0) return;
+        const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: items.length - 1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        const item = items[clamp(next, 0, items.length - 1)];
+        setTime(s, item.time);
+        item.button.focus({ preventScroll: true });
+      });
+
       function setTime(s, cs, demo = false) {
         if (!current(s) || !s.preview || s.gesture) return;
         cs = clamp(cs, 0, s.end);
@@ -2542,6 +2941,7 @@
         s.compare = false;
         renderFilm(s);
         requestFrames(s);
+        if (s.zoom && $('#time').contains(document.activeElement)) revealTimeline();
       }
 
       $('#seek').addEventListener('input', (event) => setTime(active, event.target.valueAsNumber));
@@ -3403,6 +3803,9 @@
         document.addEventListener(type, (event) => {
           if (!active || active.playFrame === null || event.target.closest?.('#languageButton')) return;
           if (play.contains(event.target) && (type !== 'keydown' || ['Enter', ' '].includes(event.key))) return;
+          // Restoring the close-up changes the height of the picture. Wait for
+          // click or input so the control stays under the pointer until then.
+          if (type === 'pointerdown' && active.zoom && event.target.closest?.('#time')) return;
           stopSample(active);
         }, true);
       }
@@ -3495,9 +3898,9 @@
         }
       }
 
-      function drawSample(ctx, { lake, bus, cat }, t) {
+      function drawSample(ctx, { lake, bus, cat }, t, w = ctx.canvas.width, h = ctx.canvas.height) {
         ctx.save();
-        ctx.scale(ctx.canvas.width / 1280, ctx.canvas.height / 720);
+        ctx.scale(w / 1280, h / 720);
         ctx.drawImage(lake, 0, 0);
         drawShimmer(ctx, t);
         drawBus(ctx, bus, t);

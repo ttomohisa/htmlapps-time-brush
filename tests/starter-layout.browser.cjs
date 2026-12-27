@@ -37,6 +37,7 @@ async function checkHelp(page, language) {
   );
   assert.match(await help.locator('[data-i18n=helpSave]').textContent(), /PNG/);
   assert.match(await help.locator('[data-i18n=helpSample]').textContent(), language === 'ja' ? /5秒/ : /five-second/);
+  assert.match(await help.locator('[data-i18n=helpZoom]').textContent(), language === 'ja' ? /前後1秒/ : /±1 sec/);
   assert.equal(await help.locator('[data-drop-hint]').isVisible(), page.viewportSize().width > 820);
   assert.equal(await help.locator('.files-help').isVisible(), page.viewportSize().width <= 820);
   assert.ok(
@@ -193,7 +194,7 @@ async function checkLayout(page, width, height, language) {
   assert.equal(await play.getAttribute('aria-label'), title);
   assert.equal(await play.getAttribute('title'), title);
   assert.ok(await play.isEnabled());
-  for (const selector of ['#choose', '#playSample', '#guide', '#compare', '#back', '#forward', '#quick', '#undo', '#redo']) {
+  for (const selector of ['#choose', '#playSample', '#guide', '#compare', '#back', '#forward', '#zoom', '#quick', '#undo', '#redo']) {
     const control = page.locator(selector);
     assert.ok(await control.evaluate((el) => el.offsetHeight >= 44 && el.offsetWidth >= 44), label + ' target ' + selector);
     assert.ok(await control.locator('svg[aria-hidden=true]').count());
@@ -207,6 +208,8 @@ async function checkLayout(page, width, height, language) {
   if (mobile) {
     const bar = await page.locator('#pages').boundingBox();
     assert.ok(Math.abs(bar.y + bar.height - height) < 1, label + ' fixed bottom navigation');
+    const zoom = await page.locator('#zoom').boundingBox();
+    assert.ok(zoom.y >= 0 && zoom.y + zoom.height <= bar.y + 1, label + ' zoom above mobile navigation');
     assert.ok(
       await page.locator('#quick').evaluate((button) => {
         const rect = button.getBoundingClientRect();
@@ -279,6 +282,22 @@ async function checkAreaControls(page, width, language) {
     assert.deepEqual(failures, [], label + ' ' + selector);
   }
   await checkControls('#moments label > span');
+  const zoom = page.locator('#zoom');
+  assert.equal(await zoom.locator('span').textContent(), language === 'ja' ? '前後1秒' : '±1 sec');
+  if (mobile) await zoom.tap();
+  else await zoom.click();
+  await checkControls('#zoom, #recenter');
+  const pane = await page.locator('#detail').boundingBox();
+  const picture = await page.locator('#photo').boundingBox();
+  assert.ok(pane && pane.width > 80 && pane.x >= picture.x + picture.width, label + ' close-up beside photo');
+  const strip = await page.locator('#film').boundingBox();
+  const target = await page.locator('#film button[aria-pressed=true]').boundingBox();
+  assert.ok(target.x >= strip.x && target.x + target.width <= strip.x + strip.width, label + ' selected frame');
+  if (mobile) {
+    const bar = await page.locator('#pages').boundingBox();
+    assert.ok(target.y + target.height <= bar.y + 1, label + ' frame above mobile navigation');
+  } else await checkControls('#earlier, #later');
+  await zoom.click();
   if (mobile) await page.locator('[data-mobile-page-target=tools]').tap();
   await checkControls('#areaPicker, #clear, .add-strokes');
   await page.locator('#areaPicker').selectOption('1');

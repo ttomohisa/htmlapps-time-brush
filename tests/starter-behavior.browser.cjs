@@ -257,6 +257,116 @@ async function checkAreas(page) {
   assert.ok(await page.locator('#areaMarkers').isHidden());
 }
 
+const windowLimits = page => page.locator('#seek').evaluate(el => [+el.min, +el.value, +el.max]);
+const currentFrame = page => page.locator('#film [aria-pressed="true"]');
+const filmTimes = page => page.locator('#film .frame').allTextContents();
+
+async function checkTimeZoom(page) {
+  const zoom = page.locator('#zoom'), detail = page.locator('#detail'), seek = page.locator('#seek');
+  const at = (cs) => setRange(page, '#seek', cs);
+  const toggle = () => zoom.press('Space');
+  const full = await filmTimes(page);
+  const center = [276, 291], bus = [704, 456];
+  await toggle();
+  assert.equal(await zoom.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await windowLimits(page), [150, 250, 350]);
+  assert.equal((await filmTimes(page)).length, 25);
+  assert.equal(await currentFrame(page).textContent(), '2.50');
+  assert.ok(await detail.isVisible());
+  await toggle();
+  assert.deepEqual(await filmTimes(page), full);
+  assert.ok(await detail.isHidden());
+  assert.ok(await page.locator('#sample').isHidden(), 'zoom alone must not make the document dirty');
+  await page.locator('#quick').click();
+  const lake = await pixel(page, ...bus);
+  await page.locator('#quickCat').click();
+  await at(250);
+  const original = await pixel(page, ...center);
+  await page.locator('#outputFilename').fill('Blink');
+  await toggle();
+  // The close-up is the actual source crop, never the numbered guides.
+  const sample = () => pixel(page, 272, 249, '#detail');
+  assert.deepEqual(await sample(), original);
+  const candidates = await filmTimes(page);
+  assert.deepEqual(candidates.slice(0, 4), ['1.50', '1.58', '1.67', '1.75']);
+  await page.locator('#earlier').click();
+  assert.deepEqual(await windowLimits(page), [150, 250, 350], 'paging keeps the edit');
+  await currentFrame(page).focus();
+  for (const key of ['Home', 'ArrowRight', 'ArrowRight']) await page.keyboard.press(key);
+  assert.deepEqual(await windowLimits(page), [150, 167, 350]);
+  assert.deepEqual(await filmTimes(page), candidates, 'keep the strip still while comparing');
+  assert.ok(await currentFrame(page).evaluate(e => document.activeElement === e));
+  assert.deepEqual(await times(page), ['2.50 s', '0.55 s', '1.67 s']);
+  const blink = await pixel(page, ...center);
+  assert.notDeepEqual(blink, original);
+  assert.deepEqual(await sample(), blink);
+  await page.locator('#languageButton').click();
+  assert.equal(await zoom.locator('span').textContent(), '前後1秒');
+  assert.equal(await page.locator('#interval').innerText(), '1.50 – 3.50 秒');
+  assert.deepEqual(await windowLimits(page), [150, 167, 350]);
+  assert.match(await detail.getAttribute('aria-label'), /範囲 2.*1\.67/);
+  await page.locator('#languageButton').click();
+  await page.locator('#compare').click();
+  assert.deepEqual(await sample(), original);
+  assert.deepEqual(await save(page, 'Blink.png', 1280, 720, [center, bus]), [blink, lake]);
+  await page.locator('#compare').click();
+  await page.locator('#alignment summary').click();
+  const left = await pixel(page, 271, 249, '#detail');
+  await page.locator('[data-shift="1,0"]').click();
+  assert.deepEqual(await sample(), left, 'positive offset selects pixels from the left');
+  assert.deepEqual(await sample(), await pixel(page, ...center));
+  await page.locator('#resetShift').click();
+  await page.locator('#recenter').click();
+  assert.deepEqual(await windowLimits(page), [67, 167, 267]);
+  assert.equal(await page.locator('#outputFilename').inputValue(), 'Blink');
+  await seek.press('ArrowRight');
+  assert.deepEqual(await windowLimits(page), [67, 168, 267]);
+  await seek.press('End');
+  await page.locator('#forward').click();
+  assert.deepEqual(await windowLimits(page), [172, 272, 372], 'step through the end of an interval');
+  await page.locator('#baseTime').click();
+  assert.ok(await detail.isHidden());
+  assert.deepEqual(await windowLimits(page), [150, 250, 350]);
+  await area(page, 1).click();
+  assert.deepEqual(await windowLimits(page), [0, 55, 155]);
+  await seek.press('Home');
+  assert.ok(await page.locator('#back').isDisabled());
+  await page.locator('#recenter').click();
+  assert.deepEqual(await windowLimits(page), [0, 0, 100]);
+  assert.equal(new Set(await filmTimes(page)).size, 13, 'no duplicate start thumbnails');
+  await area(page, 2).click();
+  assert.deepEqual(await windowLimits(page), [172, 272, 372]);
+  await toggle();
+  assert.deepEqual(await windowLimits(page), [0, 272, 500]);
+  await seek.press('End');
+  await toggle();
+  assert.deepEqual(await windowLimits(page), [400, 500, 500]);
+  assert.equal(new Set(await filmTimes(page)).size, 13, 'no duplicate end thumbnails');
+  assert.ok(await page.locator('#forward').isDisabled());
+  await page.locator('#clear').click();
+  assert.deepEqual(await windowLimits(page), [0, 0, 100]);
+  await page.locator('#undo').click();
+  assert.deepEqual(await windowLimits(page), [400, 500, 500]);
+  await page.locator('#playSample').click();
+  assert.ok(await detail.isHidden());
+  await page.keyboard.press('Escape');
+  assert.ok(await detail.isVisible());
+  assert.deepEqual(await windowLimits(page), [400, 500, 500]);
+  await page.locator('#playSample').click();
+  await zoom.click();
+  assert.ok(await page.locator('#movie').isHidden());
+  assert.equal(await zoom.getAttribute('aria-pressed'), 'false', 'one click both stops playback and exits zoom');
+  assert.deepEqual(await windowLimits(page), [0, 500, 500]);
+  await toggle();
+  await page.locator('#sample').click();
+  await page.locator('#appConfirmOk').click();
+  await result(page);
+  assert.deepEqual(await filmTimes(page), full);
+  assert.deepEqual(await windowLimits(page), [0, 250, 500]);
+  assert.equal(await zoom.getAttribute('aria-pressed'), 'false');
+  assert.equal(await detail.getAttribute('width'), '1');
+}
+
 async function checkPlayback(page) {
   const play = page.locator('#playSample');
   const movie = page.locator('#movie');
@@ -413,14 +523,26 @@ async function checkTouch(page) {
   const cat = await pixel(page, 250, 357);
   assert.notDeepEqual(cat, before);
   assert.deepEqual(await times(page), ['2.50 秒', '0.00 秒', '3.75 秒']);
+  await page.locator('#zoom').tap();
+  assert.ok(await page.locator('#detail').isVisible());
+  assert.deepEqual(await windowLimits(page), [275, 375, 475]);
+  await page.locator('.frame').filter({ hasText: '3.67' }).tap();
+  assert.deepEqual(await windowLimits(page), [275, 367, 475]);
+  await page.locator('#recenter').tap();
+  assert.deepEqual(await windowLimits(page), [267, 367, 467]);
+  await page.locator('.frame').filter({ hasText: '3.75' }).tap();
   await choose('tools');
+  assert.ok(await page.locator('#detail').isHidden());
   await page.locator('#areaPicker').selectOption('1');
   await page.locator('#extendArea').tap();
   await tapPhoto(1040, 365);
   assert.equal(await page.locator('#areaPicker option').count(), 2);
   await choose('time');
   assert.equal(await page.locator('#seek').inputValue(), '0');
+  assert.deepEqual(await windowLimits(page), [0, 0, 100]);
+  assert.ok(await page.locator('#detail').isVisible());
   await choose('export');
+  assert.ok(await page.locator('#detail').isHidden());
   assert.deepEqual(await save(page, 'time-brush.png', 1280, 720, [[704, 456], [250, 357]]), [changed, cat]);
 }
 
@@ -524,6 +646,49 @@ async function nativeDecode(page, name) {
     },
     { name, data: bytes.toString('base64') },
   );
+}
+
+async function checkVideoZoom(page, name, center) {
+  const zoom = page.locator('#zoom');
+  // Press the actual button immediately after drawing. Blurring the picture
+  // must not move the controls between pointerdown and pointerup.
+  await zoom.click();
+  assert.deepEqual(await windowLimits(page), [100, 200, 300]);
+  const detail = page.locator('#detail');
+  const middle = (node) => node.evaluate(c =>
+    [...c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data]);
+  assert.ok(isRed(await middle(detail)));
+  assert.equal(await page.locator('.frame').count(), 25);
+  // Seek while the first row is still loading, then replace the row twice.
+  await setRange(page, '#seek', 125);
+  await result(page);
+  assert.ok(isBlue(await middle(detail)));
+  assert.deepEqual(await middle(detail), await pixel(page, ...center));
+  await page.locator('#recenter').click();
+  assert.deepEqual(await windowLimits(page), [25, 125, 225]);
+  await page.locator('#baseTime').click();
+  await page.locator('#patchTime').click();
+  await setRange(page, '#seek', 200);
+  await result(page);
+  await page.locator('#recenter').click();
+  // The real clip changes colour at 1.50 and 3.00 s. Check every candidate,
+  // not just the selected canvas or the video element's reported currentTime.
+  await page.locator('#film canvas[data-loading]').first().waitFor({ state: 'detached', timeout: 45000 });
+  const colors = await page.locator('#film canvas').evaluateAll(nodes =>
+    nodes.map(c => [Number(c.nextElementSibling.textContent),
+      ...c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data]));
+  assert.equal(colors.length, 25);
+  for (const [t, ...rgba] of colors) {
+    const expected = t < 1.5 || t >= 3 ? isBlue : isRed;
+    assert.ok(rgba[3] === 255 && expected(rgba), name + ' zoom at ' + t + ' s: ' + rgba);
+  }
+  await page.locator('.frame').filter({ hasText: '1.25' }).click();
+  await result(page);
+  assert.ok(isBlue(await middle(detail)));
+  await zoom.click();
+  assert.deepEqual(await windowLimits(page), [0, 125, 399]);
+  assert.equal(await page.locator('.frame').count(), 9);
+  console.log('Time Brush one-second video thumbnails OK', engine, name);
 }
 
 async function checkVideoAreas(page, { name, w, h, center, marker, patch, mobile }) {
@@ -667,6 +832,7 @@ async function checkVideo(page) {
     // Drag in normalized coordinates on both a wide image and a letterboxed tall image.
     await drag(page, 0.29, 0.28, 0.71, 0.72);
     assert.ok(await page.locator('#patchTime').isChecked());
+    await checkVideoZoom(page, name, center);
     await page.locator('.frame').first().click();
     await result(page);
     const patch = await pixel(page, ...center);
@@ -696,10 +862,15 @@ async function checkVideo(page) {
     const png = await save(page, 'CON-file.png', w, h, [center, marker]);
     assert.deepEqual(png, [patch, reference], name + ' output');
     await checkVideoAreas(page, { name, w, h, center, marker, patch, mobile });
+    if (mobile) await page.locator('[data-mobile-page-target=time]').click();
+    await page.locator('#zoom').click();
     await page.locator('#sample').click();
     await page.locator('#appConfirmOk').click();
     await result(page);
     assert.equal(await page.locator('video').count(), 0);
+    assert.equal(await page.locator('#zoom').getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('#film .frame').count(), 9);
+    assert.equal(await page.locator('#detail').getAttribute('width'), '1');
     assert.deepEqual(await times(page), ['2.50 s', '2.50 s']);
     assert.equal(await page.locator('#offset').textContent(), '0, 0 px');
     assert.equal(await page.locator('#outputFilename').inputValue(), 'time-brush');
@@ -708,6 +879,18 @@ async function checkVideo(page) {
     assert.deepEqual(decoded, clips, 'All four videos must decode on the media runner');
   } else if (engine !== 'webkit' || process.platform !== 'win32') {
     assert.ok(decoded.includes('landscape.webm') && decoded.includes('portrait.webm'));
+  }
+  if (decoded.includes('landscape.webm')) {
+    await page.locator('#videoFile').setInputFiles(fixture('brief.webm'));
+    await result(page);
+    await page.locator('#zoom').click();
+    assert.deepEqual(await windowLimits(page), [0, 3, 6]);
+    assert.deepEqual(await filmTimes(page), ['0.00', '0.01', '0.02', '0.03', '0.04', '0.05', '0.06']);
+    await page.locator('#seek').press('End');
+    await result(page);
+    assert.equal(await currentFrame(page).textContent(), '0.06');
+    assert.ok(await page.locator('#forward').isDisabled());
+    console.log('Time Brush 0.07 s clip OK', engine);
   }
   console.log('Time Brush native video decoding', engine, decoded.join(', ') || 'no supported system decoder');
 }
@@ -964,6 +1147,7 @@ async function main() {
   try {
     await scenario(browser, 'demo, PNG pixels, keyboard and undo', checkSample);
     await scenario(browser, 'independent times, settings and deletion', checkAreas);
+    await scenario(browser, 'one-second close-ups, recentering, alignment and PNG', checkTimeZoom);
     await scenario(browser, 'five-second sample playback, interruption and still export', checkPlayback);
     await scenario(browser, 'overlap order, mask hit testing and add to area', checkOverlap);
     await scenario(browser, 'self-extract, touch brush and eraser', checkTouch, { url: packed, phone: true });

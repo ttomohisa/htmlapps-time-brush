@@ -4,11 +4,12 @@ Keep a favorite moment from a video and choose a different time for each area yo
 
 [日本語](README.ja.md) · [Offline downloads](https://github.com/ttomohisa/htmlapps-time-brush/releases) · [Phone view](assets/screenshot-mobile-en.png)
 
-![Time Brush combines a 2.50-second base photo, the lake at 0.55 seconds and the cat at 3.75 seconds](assets/screenshot-en.png)
+![Compare close-ups of the cat around 3.75 seconds while keeping the gate at 0.55 seconds and the photo at 2.50 seconds](assets/screenshot-en.png)
 
 ## Features
 
-- Draw boxes or paint over several areas. Browse close-ups and choose a separate time for each one.
+- Draw boxes or paint over several areas. Choose a separate time for each one.
+- Zoom into the second before and after a moment to compare up to 25 close-ups.
 - Erase, feather and align each area independently. Correct a small camera shift automatically or in one-pixel steps.
 - Compare with the original, undo or redo selections and export a clean PNG.
 
@@ -23,6 +24,14 @@ Try **Remove the bus** to reveal the gate behind it. Then choose **Turn the cat�
 3. Select **Area 1** below the photo and choose a thumbnail or move the slider. The step buttons move by 0.05 seconds.
 4. Mark another spot to create **Area 2**. Changing **Whole photo** keeps all area times in place.
 5. Use **Compare**, edit the filename and select **Download PNG**. Numbers, guides and the original comparison stay out of the saved image.
+
+### Find a fleeting expression
+
+Select **Whole photo** or an area number, then press **±1 sec** beside the slider. A selected area appears in close-up next to the composite. Scroll the thumbnails sideways to choose a moment, or use the slider to adjust the time in 0.01 s steps.
+
+The interval stays in place while you try nearby moments. Choose **Center on time** to move the interval to your new selection. Press **±1 sec** again to return to the full timeline with your edits intact.
+
+### Edit areas
 
 To keep the same time for several strokes, turn on **Add to this area**. Where areas overlap, the newest appears on top. With **Box**, tap an area or its number on the photo to select it. Use the numbers below the photo to reach areas hidden underneath.
 
@@ -39,7 +48,7 @@ Designed for recent Chrome, Edge, Firefox and Safari on desktop and mobile. The 
 ## Limitations
 
 - Keep the camera steady and record until the person or vehicle has passed. The desired background must be visible in the clip. Alignment cannot correct rotation, zoom or large camera movements.
-- Input limits are 0.01 seconds to 1 hour, 2 GiB, 8,192 px per side and 33,554,432 pixels. Nearby timestamps can display the same frame.
+- Input limits are 0.01 seconds to 1 hour, 2 GiB, 8,192 px per side and 33,554,432 pixels. The interval shortens at the start and end. Thumbnails load progressively and nearby timestamps can display the same frame.
 - Output is a composite still at the original aspect ratio, up to 1,920 px on the long edge. Layering many large areas requires more memory.
 
 ## Offline use

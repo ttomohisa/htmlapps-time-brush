@@ -24,6 +24,10 @@ const { pathToFileURL } = require('node:url');
           // Use the two sample shortcuts to show three independent timestamps.
           await page.locator('#quick').click();
           await page.locator('#quickCat').click();
+          await page.locator('#zoom').click();
+          assert.equal(await page.locator('#film button').count(), 25);
+          assert.ok(await page.locator('#detail').isVisible());
+          await page.locator('#film canvas[data-loading]').first().waitFor({ state: 'detached' });
           await page.mouse.move(0, 0);
           assert.deepEqual(
             await page.locator('#moments .value').allTextContents(),
