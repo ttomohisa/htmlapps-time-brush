@@ -432,6 +432,15 @@ function delayMedia() {
   const revoke = URL.revokeObjectURL.bind(URL);
   window.pending = [];
   window.revoked = [];
+  window.frameWatches = [];
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function (notify) {
+    return window.frameWatches.push({ video: this, notify, cancelled: false }) - 1;
+  };
+  HTMLVideoElement.prototype.cancelVideoFrameCallback = function (id) {
+    const watch = window.frameWatches[id];
+    if (watch.video !== this) throw new Error('Wrong decoder cancelled');
+    watch.cancelled = true;
+  };
   URL.revokeObjectURL = (url) => {
     window.revoked.push(url);
     revoke(url);
@@ -455,6 +464,11 @@ async function checkRaces(page) {
   await page.evaluate(() => {
     const [old, url] = window.pending[0];
     if (!window.revoked.includes(url)) throw new Error('Previous video still retained');
+    const watch = window.frameWatches[0];
+    if (watch.video !== old || !watch.cancelled) throw new Error('Old presentation callback still active');
+    // A callback already on the event queue must not subscribe again.
+    watch.notify(0, { mediaTime: 2 });
+    if (window.frameWatches.length !== 2) throw new Error('Stale decoder subscribed again');
     old.dispatchEvent(new Event('loadedmetadata'));
     old.dispatchEvent(new Event('error'));
   });
@@ -463,8 +477,10 @@ async function checkRaces(page) {
   await result(page);
   assert.equal(await page.locator('#outputFilename').inputValue(), 'time-brush');
   assert.ok(
-    await page.evaluate(() =>
-      window.pending.every(([video, url]) => !video.isConnected && window.revoked.includes(url)),
+    await page.evaluate(
+      () =>
+        window.frameWatches.every((watch) => watch.cancelled) &&
+        window.pending.every(([video, url]) => !video.isConnected && window.revoked.includes(url)),
     ),
   );
   await page.evaluate(() => {

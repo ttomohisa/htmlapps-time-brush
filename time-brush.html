@@ -1145,7 +1145,7 @@ SOFTWARE.</pre>
           <summary data-i18n="thirdPartyTitle">使用ライブラリ・ライセンス</summary>
           <pre class="license-text" id="thirdPartyText"></pre>
         </details>
-        <div data-bk-info data-name="Time Brush" data-version="1.0.0" data-built="2026-12-27 02:26 UTC" data-revision="" data-variant="">
+        <div data-bk-info data-name="Time Brush" data-version="1.0.0" data-built="2026-12-27 02:31 UTC" data-revision="" data-variant="">
           <p class="bk-credit">Copyright (c) 2026 ttomohisa</p>
           <div class="bk-source"><span data-bk-ja>ソースコード</span><span data-bk-en>Source code</span><a data-bk-source href="https://github.com/ttomohisa/htmlapps-time-brush" rel="noopener noreferrer" target="_blank">https://github.com/ttomohisa/htmlapps-time-brush</a></div>
           <div class="bk-actions">
@@ -1166,7 +1166,7 @@ SOFTWARE.</pre>
       'use strict';
 
       const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Time Brush","nameJa":"そこだけ巻き戻し","slug":"time-brush","version":"1.0.0","description":"Pick a still from your video and paint in part of another moment.","descriptionJa":"動画から好きな一瞬を切り出し、選んだ場所だけ別の時刻の映像に差し替えます。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-time-brush"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":25,"selfExtractWarningMb":12}}};
-      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-27T02:26:30.3566940Z","repositoryUrl":"https://github.com/ttomohisa/htmlapps-time-brush","licenseText":"MIT License\n\nCopyright (c) 2026 ttomohisa\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.","thirdPartyNotices":"","app":{"name":"Time Brush","slug":"time-brush","version":"1.0.0"},"dependencies":[]};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-27T02:31:38.1469008Z","repositoryUrl":"https://github.com/ttomohisa/htmlapps-time-brush","licenseText":"MIT License\n\nCopyright (c) 2026 ttomohisa\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.","thirdPartyNotices":"","app":{"name":"Time Brush","slug":"time-brush","version":"1.0.0"},"dependencies":[]};
       // Asset payloads are Base64 exactly once. The JSON bundle itself is embedded directly.
       const assetBundle = {"schemaVersion":2,"dependencies":{}};
       const blobUrls = new Set();
@@ -1797,6 +1797,7 @@ SOFTWARE.</pre>
 
       function releaseVideo(s) {
         if (s.video) {
+          if (s.frameCallback !== null) s.video.cancelVideoFrameCallback(s.frameCallback);
           s.video.pause();
           s.video.removeAttribute('src');
           s.video.load();
@@ -1851,6 +1852,8 @@ SOFTWARE.</pre>
           preview: false,
           error: '',
           video: null,
+          frameCallback: null,
+          presentedTime: null,
           url: null,
           sample: null,
           frames: [],
@@ -1926,6 +1929,17 @@ SOFTWARE.</pre>
         video.muted = video.hidden = true;
         video.preload = 'auto';
         document.body.append(video);
+        // A paused, hidden video can revert to an earlier keyframe in Firefox
+        // when there is no consumer for decoded frames. Observe presentation
+        // until disposal. This fires on new pictures only, not on every paint.
+        if (video.requestVideoFrameCallback && video.cancelVideoFrameCallback) {
+          const observe = (_, frame) => {
+            if (!current(s)) return;
+            s.presentedTime = frame.mediaTime;
+            s.frameCallback = video.requestVideoFrameCallback(observe);
+          };
+          s.frameCallback = video.requestVideoFrameCallback(observe);
+        }
         s.url = URL.createObjectURL(file);
         await mediaEvent(s, 'loadedmetadata', () => {
           video.src = s.url;
@@ -1944,11 +1958,12 @@ SOFTWARE.</pre>
       // "seeked" updates currentTime before some decoders replace the picture
       // used by drawImage. A VideoFrame is only a timing probe: let drawImage
       // keep handling the video's rotation, aspect ratio and colour conversion.
-      function coversTime(video, cs) {
+      function coversTime(s, cs) {
+        if (s.presentedTime === cs / 100) return true;
         if (typeof VideoFrame !== 'function') return null;
         let frame;
         try {
-          frame = new VideoFrame(video);
+          frame = new VideoFrame(s.video);
           if (!frame.duration) return null;
           const elapsed = cs * 10000 - frame.timestamp; // centiseconds to microseconds
           return elapsed >= 0 && elapsed < frame.duration;
@@ -1960,8 +1975,8 @@ SOFTWARE.</pre>
       }
 
       function waitForPicture(s, cs) {
-        const { video, controller: { signal } } = s;
-        if (coversTime(video, cs)) return;
+        const { signal } = s.controller;
+        if (coversTime(s, cs)) return;
         // Without frame timing, give the compositor a full paint cycle. Bound
         // waits for suspended tabs and clips whose timestamps have gaps.
         return new Promise((resolve) => {
@@ -1974,7 +1989,7 @@ SOFTWARE.</pre>
           }
           function check() {
             ticks++;
-            const matches = coversTime(video, cs);
+            const matches = coversTime(s, cs);
             if (matches || (matches === null && ticks >= 2)) finish();
             else paint = requestAnimationFrame(check);
           }
@@ -1989,6 +2004,7 @@ SOFTWARE.</pre>
         const time = cs / 100;
         if (video.error) throw new Error('badVideo');
         if (video.seeking || Math.abs(video.currentTime - time) > 0.00001 || video.readyState < 2) {
+          s.presentedTime = null;
           await mediaEvent(s, 'seeked', () => {
             video.currentTime = time;
           });

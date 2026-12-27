@@ -1777,6 +1777,7 @@
 
       function releaseVideo(s) {
         if (s.video) {
+          if (s.frameCallback !== null) s.video.cancelVideoFrameCallback(s.frameCallback);
           s.video.pause();
           s.video.removeAttribute('src');
           s.video.load();
@@ -1831,6 +1832,8 @@
           preview: false,
           error: '',
           video: null,
+          frameCallback: null,
+          presentedTime: null,
           url: null,
           sample: null,
           frames: [],
@@ -1906,6 +1909,17 @@
         video.muted = video.hidden = true;
         video.preload = 'auto';
         document.body.append(video);
+        // A paused, hidden video can revert to an earlier keyframe in Firefox
+        // when there is no consumer for decoded frames. Observe presentation
+        // until disposal. This fires on new pictures only, not on every paint.
+        if (video.requestVideoFrameCallback && video.cancelVideoFrameCallback) {
+          const observe = (_, frame) => {
+            if (!current(s)) return;
+            s.presentedTime = frame.mediaTime;
+            s.frameCallback = video.requestVideoFrameCallback(observe);
+          };
+          s.frameCallback = video.requestVideoFrameCallback(observe);
+        }
         s.url = URL.createObjectURL(file);
         await mediaEvent(s, 'loadedmetadata', () => {
           video.src = s.url;
@@ -1924,11 +1938,12 @@
       // "seeked" updates currentTime before some decoders replace the picture
       // used by drawImage. A VideoFrame is only a timing probe: let drawImage
       // keep handling the video's rotation, aspect ratio and colour conversion.
-      function coversTime(video, cs) {
+      function coversTime(s, cs) {
+        if (s.presentedTime === cs / 100) return true;
         if (typeof VideoFrame !== 'function') return null;
         let frame;
         try {
-          frame = new VideoFrame(video);
+          frame = new VideoFrame(s.video);
           if (!frame.duration) return null;
           const elapsed = cs * 10000 - frame.timestamp; // centiseconds to microseconds
           return elapsed >= 0 && elapsed < frame.duration;
@@ -1940,8 +1955,8 @@
       }
 
       function waitForPicture(s, cs) {
-        const { video, controller: { signal } } = s;
-        if (coversTime(video, cs)) return;
+        const { signal } = s.controller;
+        if (coversTime(s, cs)) return;
         // Without frame timing, give the compositor a full paint cycle. Bound
         // waits for suspended tabs and clips whose timestamps have gaps.
         return new Promise((resolve) => {
@@ -1954,7 +1969,7 @@
           }
           function check() {
             ticks++;
-            const matches = coversTime(video, cs);
+            const matches = coversTime(s, cs);
             if (matches || (matches === null && ticks >= 2)) finish();
             else paint = requestAnimationFrame(check);
           }
@@ -1969,6 +1984,7 @@
         const time = cs / 100;
         if (video.error) throw new Error('badVideo');
         if (video.seeking || Math.abs(video.currentTime - time) > 0.00001 || video.readyState < 2) {
+          s.presentedTime = null;
           await mediaEvent(s, 'seeked', () => {
             video.currentTime = time;
           });
