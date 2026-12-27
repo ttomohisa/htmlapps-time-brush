@@ -86,3 +86,12 @@ execFileSync('ffmpeg', [
   'copy',
   path.join(__dirname, 'rotated.mp4'),
 ]);
+
+// 0.07 * 100 is slightly greater than 7. The last seekable frame is at 0.06.
+execFileSync('ffmpeg', [
+  '-loglevel', 'error', '-y',
+  '-f', 'lavfi', '-i', 'testsrc2=size=160x90:rate=100',
+  '-frames:v', '7', '-an', '-c:v', 'libvpx',
+  '-threads', '1', '-deadline', 'realtime', '-cpu-used', '6',
+  path.join(__dirname, 'brief.webm'),
+]);
