@@ -4,8 +4,8 @@
   "nameJa": "そこだけ巻き戻し",
   "slug": "time-brush",
   "version": "1.0.0",
-  "description": "Pick a still from your video and paint in part of another moment.",
-  "descriptionJa": "動画から好きな一瞬を切り出し、選んだ場所だけ別の時刻の映像に差し替えます。",
+  "description": "Pick a still from your video, then choose a different moment for each area you mark.",
+  "descriptionJa": "動画から好きな一瞬を切り出し、囲んだ場所ごとに別の時刻の映像を重ねられます。",
   "defaultLanguage": "auto",
   "repository": {
     "owner": "ttomohisa",

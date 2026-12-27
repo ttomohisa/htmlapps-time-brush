@@ -43,6 +43,16 @@ test('Time Brush has complete Japanese and English UI and Help translations', ()
   }
   assert.match(ja.helpSave, /PNG/);
   assert.match(en.helpSave, /PNG/);
+  for (const language of [ja, en]) {
+    assert.match(language.area, /\{n\}/);
+    assert.match(language.areaRemoved, /\{n\}/);
+  }
   assert.equal(en.helpTitle, 'How to use & notes');
   assert.equal(ja.helpTitle, '使い方と注意事項');
+});
+test('Time Brush uses Browser Kitty green and white for its icon', () => {
+  const icon = read('assets/favicon.svg');
+  assert.match(icon, /<rect\b[^>]*fill="#16624f"/i);
+  const colors = [...icon.matchAll(/(?:fill|stroke)="([^"]+)"/g)].map((match) => match[1].toLowerCase());
+  assert.deepEqual(new Set(colors), new Set(['#16624f', '#fff']));
 });

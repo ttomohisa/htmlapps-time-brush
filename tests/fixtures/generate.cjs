@@ -4,23 +4,28 @@
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 
-function frame(width, height, early) {
+function frame(width, height, shot) {
   const rgb = Buffer.alloc(width * height * 3);
   // In the early frame the background is 4 px left and 2 px below the base.
-  // The corner marker also changes colour. Only the centre should be replaced.
+  // The centre and corner differ in all three shots. If two areas accidentally
+  // share a time, at least one exported pixel must have the wrong colour.
+  const base = shot === 'base';
+  const late = shot === 'late';
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const dx = x + (early ? 4 : 0);
-      const dy = y - (early ? 2 : 0);
+      const dx = x + (base ? 0 : 4);
+      const dy = y - (base ? 0 : 2);
       const ux = Math.abs(x - width / 2),
         uy = Math.abs(y - height / 2);
-      let color = [24, 56, 112];
+      let color = late ? [16, 48, 235] : [24, 56, 112];
       if (ux > 65 || uy > 53) {
         const cell = Math.floor(dx / 10) * 43 + Math.floor(dy / 10) * 79;
         if (Math.sin(cell * 2.91) > 0.4) color = [108, 180, 175];
       }
-      if (x >= 12 && x < 46 && y >= 12 && y < 44) color = early ? [0, 245, 0] : [250, 225, 0];
-      if (!early && ux < 38 && uy < 26) color = [246, 35, 23];
+      if (x >= 12 && x < 46 && y >= 12 && y < 44) {
+        color = base ? [250, 225, 0] : late ? [245, 0, 220] : [0, 245, 0];
+      }
+      if (base && ux < 38 && uy < 26) color = [246, 35, 23];
       rgb.set(color, 3 * (y * width + x));
     }
   }
@@ -28,9 +33,10 @@ function frame(width, height, early) {
 }
 
 function make(width, height, filename, codec) {
-  const earlier = frame(width, height, true);
-  const base = frame(width, height, false);
-  const video = Buffer.concat([earlier, earlier, earlier, base, base, base, earlier, earlier]);
+  const early = frame(width, height, 'early');
+  const base = frame(width, height, 'base');
+  const late = frame(width, height, 'late');
+  const video = Buffer.concat([early, early, early, base, base, base, late, late]);
   execFileSync(
     'ffmpeg',
     [

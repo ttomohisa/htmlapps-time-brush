@@ -16,14 +16,13 @@ const { pathToFileURL } = require('node:url');
       try {
         await page.goto(url);
         await page.locator('#editor[data-phase=result]').waitFor();
-        // Show the clean view with its source region outlined on desktop and
-        // the selected bus just before removal on a phone.
-        if (!mobile) {
-          await page.locator('#quick').click();
-          await page.locator('#guide').click();
-          await page.mouse.move(0, 0);
-        }
-        assert.equal(await page.locator('#seek').inputValue(), mobile ? '250' : '55');
+        // Use the two sample shortcuts to show three independent timestamps.
+        await page.locator('#quick').click();
+        await page.locator('#quickCat').click();
+        await page.mouse.move(0, 0);
+        assert.deepEqual(await page.locator('#moments .value').allTextContents(),
+          ['2.50 秒', '0.55 秒', '3.75 秒']);
+        assert.equal(await page.locator('#areaMarkers .current').textContent(), '2');
         await page.evaluate(() => document.fonts.ready);
         await page.screenshot({path: path.resolve(__dirname, '../assets', name), animations:'disabled'});
       } finally { await page.close(); }

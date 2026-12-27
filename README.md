@@ -1,25 +1,28 @@
 # Time Brush
 
-Keep a favorite moment from a video and replace just the area you paint with another moment from the same shot.
+Keep a favorite moment from a video and choose a different time for each area you paint. Save the combination as one photo.
 
 [日本語](README.ja.md) · [Offline downloads](https://github.com/ttomohisa/htmlapps-time-brush/releases) · [Phone view](assets/screenshot-mobile.png)
 
-![Time Brush keeps the cat at 2.50 seconds and replaces a passing bus with the view of the lake at 0.55 seconds](assets/screenshot.png)
+![Time Brush combines a 2.50-second base photo, the lake at 0.55 seconds and the cat at 3.75 seconds](assets/screenshot.png)
 
 ## Features
 
-- Box or brush over an area, then browse close-ups of it at different times.
-- Trim the selection with the eraser and feather its edges. Correct a small camera shift automatically or in one-pixel steps.
+- Draw boxes or paint over several areas. Browse close-ups and choose a separate time for each one.
+- Erase, feather and align each area independently. Correct a small camera shift automatically or in one-pixel steps.
 - Compare with the original, undo or redo selections and export a clean PNG.
 
 ## How to use
 
-Try **Remove the bus** in the built-in illustration. The gate behind the bus comes into view while the cat keeps looking at you.
+Try **Remove the bus** in the sample to reveal the gate behind it. Then choose **Turn the cat’s head**. The cat looks away while the gate stays in view. Switch between **Area 1** and **Area 2** to adjust their times.
 
 1. Select **Open video**. On phones, use **Choose from files** if the video is missing from the media picker.
 2. Choose **Whole photo** and find the moment you want to keep. Draw a box or paint on the photo.
-3. Under **Selection**, choose a thumbnail or move the slider. The step buttons move by 0.05 seconds.
-4. Use **Compare**, edit the filename and select **Download PNG**. The original comparison and guides stay out of the saved image.
+3. Select **Area 1** below the photo and choose a thumbnail or move the slider. The step buttons move by 0.05 seconds.
+4. Mark another spot to create **Area 2**. Changing **Whole photo** keeps all area times in place.
+5. Use **Compare**, edit the filename and select **Download PNG**. Numbers, guides and the original comparison stay out of the saved image.
+
+To keep the same time for several strokes, turn on **Add to this area**. Where areas overlap, the newest appears on top. With **Box**, tap an area or its number on the photo to select it. Use the numbers below the photo to reach areas hidden underneath.
 
 On phones, the bottom bar switches between **Time**, **Select** and **Save**. With a keyboard, focus the photo, move with the arrow keys and press Enter to start and finish a selection. Escape cancels the gesture. The **?** button opens the full instructions.
 
@@ -35,7 +38,7 @@ Designed for recent Chrome, Edge, Firefox and Safari on desktop and mobile. The 
 
 - Keep the camera steady and record until the person or vehicle has passed. The desired background must be visible in the clip. Alignment cannot correct rotation, zoom or large camera movements.
 - Input limits are 0.01 seconds to 1 hour, 2 GiB, 8,192 px per side and 33,554,432 pixels. Nearby timestamps can display the same frame.
-- All selected areas share one replacement time. Output is a composite still at the original aspect ratio, up to 1,920 px on the long edge.
+- Output is a composite still at the original aspect ratio, up to 1,920 px on the long edge. Layering many large areas requires more memory.
 
 ## Offline use
 

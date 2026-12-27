@@ -5,11 +5,16 @@ const { pathToFileURL } = require('node:url');
 const config = require('../app.config.json');
 const fs = require('node:fs');
 const license = fs.readFileSync(path.resolve(__dirname, '../LICENSE'), 'utf8').trim();
+const icon = 'data:image/svg+xml;base64,' +
+  fs.readFileSync(path.resolve(__dirname, '../assets/favicon.svg')).toString('base64');
 const repositoryUrl = 'https://github.com/' + config.repository.owner + '/' + config.repository.name;
 const engine = process.env.BK_BROWSER || 'chromium';
 const local = (name) => pathToFileURL(path.resolve(__dirname, '../dist', name)).href;
 
 async function checkShell(page) {
+  assert.equal(await page.locator('link[rel=icon]').getAttribute('href'), icon);
+  assert.equal(await page.locator('#appBrandIcon').getAttribute('src'), icon);
+  await page.locator('#appBrandIcon').evaluate((image) => image.decode());
   assert.equal(await page.locator('header #versionBadge, header .version-badge, #guaranteesTitle').count(), 0);
   assert.equal(await page.locator('footer #footerVersion').textContent(), 'v' + config.version);
   assert.match(await page.locator('footer').textContent(), /MIT License/);
@@ -233,6 +238,32 @@ async function checkLayout(page, width, height, language) {
   );
 }
 
+async function checkAreaControls(page, width, language) {
+  const mobile = width <= 820;
+  const label = [engine, width, language, 'multiple areas'].join(' ');
+  await page.locator('#quick').click();
+  await page.locator('#quickCat').click();
+  assert.equal(await page.locator('#moments label').count(), 3, label);
+  assert.equal(await page.locator('#areaMarkers span:visible').count(), 2, label);
+  const fits = (selector) => page.locator(selector).evaluateAll((elements) =>
+    document.documentElement.scrollWidth <= innerWidth && elements.length > 0 &&
+    elements.every((el) => {
+      const r = el.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth && r.height >= 44 && el.scrollWidth <= el.clientWidth + 1;
+    }),
+  );
+  assert.ok(await fits('#moments label > span'), label + ' times');
+  if (mobile) await page.locator('[data-mobile-page-target=tools]').tap();
+  assert.ok(await fits('#areaPicker, #clear, .add-strokes'), label + ' tools');
+  await page.locator('#areaPicker').selectOption('1');
+  if (mobile) await page.locator('[data-mobile-page-target=time]').tap();
+  assert.ok(await page.locator('#patchTime').isChecked(), label + ' target switch');
+  await page.locator('#sample').click();
+  await page.locator('#appConfirmOk').click();
+  await page.locator('#editor[data-phase="result"]').waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
 (async () => {
   const browser = await require('playwright')[engine].launch();
   try {
@@ -272,6 +303,7 @@ async function checkLayout(page, width, height, language) {
           assert.equal(await page.locator('.brand-name').evaluate((e) => getComputedStyle(e).fontSize), font);
           await checkLayout(page, width, height, language);
           await checkHelp(page, language);
+          await checkAreaControls(page, width, language);
         }
         await page.goto(local('index.self-extract.html'));
         await page.locator('#editor[data-phase="result"]').waitFor({ timeout: 20000 });

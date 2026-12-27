@@ -180,6 +180,126 @@ async function checkSample(page) {
   assert.deepEqual(await pixel(page, ...bus), before);
 }
 
+const area = (page, id) => page.locator('[name=moment][data-area-id="' + id + '"]');
+const times = (page) => page.locator('#moments .value').allTextContents();
+
+async function checkAreas(page) {
+  const bus = [704, 456],
+    cat = [250, 357],
+    points = [bus, cat, [543, 420], [113, 390]];
+  const baseBus = await pixel(page, ...bus),
+    baseCat = await pixel(page, ...cat);
+  await page.locator('#quick').click();
+  const lake = await pixel(page, ...bus);
+  const crop = () => page.locator('.frame canvas').first().evaluate((c) => c.toDataURL());
+  const busCrop = await crop();
+  await page.locator('#quickCat').click();
+  const turned = await pixel(page, ...cat);
+  assert.notDeepEqual(turned, baseCat);
+  assert.deepEqual(await pixel(page, ...bus), lake);
+  assert.notEqual(await crop(), busCrop, 'thumbnail follows the active area');
+  assert.deepEqual(await times(page), ['2.50 s', '0.55 s', '3.75 s']);
+  assert.deepEqual(await page.locator('#areaMarkers span').allTextContents(), ['1', '2']);
+  assert.equal(await page.locator('#areaMarkers .current').textContent(), '2');
+  assert.equal(await page.locator('#areaPicker').inputValue(), '2');
+  await page.locator('#guide').click();
+  assert.ok(await page.locator('#areaMarkers').isHidden());
+  const clean = await Promise.all(points.map((p) => pixel(page, ...p)));
+  await page.locator('#guide').click();
+  await page.locator('#compare').click();
+  assert.ok(await page.locator('#areaMarkers').isHidden());
+  assert.deepEqual(await pixel(page, ...bus), baseBus);
+  assert.deepEqual(await pixel(page, ...cat), baseCat);
+  assert.deepEqual(await save(page, 'time-brush.png', 1280, 720, points), clean, 'both areas, no guides');
+  await page.locator('#compare').click();
+
+  await area(page, 2).press('ArrowLeft');
+  assert.ok(await area(page, 1).isChecked());
+  assert.equal(await crop(), busCrop);
+  assert.equal(await page.locator('#seek').inputValue(), '55');
+  await setRange(page, '#seek', 250);
+  assert.deepEqual(await pixel(page, ...bus), baseBus);
+  assert.deepEqual(await pixel(page, ...cat), turned);
+  await setRange(page, '#seek', 55);
+  await setRange(page, '#softness', 12);
+  await page.locator('#alignment summary').click();
+  await page.locator('[data-shift="1,0"]').click();
+  await page.locator('#areaPicker').selectOption('2');
+  assert.equal(await page.locator('#seek').inputValue(), '375');
+  assert.equal(await page.locator('#softness').inputValue(), '5');
+  assert.equal(await page.locator('#offset').innerText(), '0, 0 px');
+  await page.locator('#baseTime').click();
+  await setRange(page, '#seek', 125);
+  assert.deepEqual(await times(page), ['1.25 s', '0.55 s', '3.75 s']);
+  assert.deepEqual(await pixel(page, ...cat), turned);
+  await page.locator('#languageButton').click();
+  assert.deepEqual(await times(page), ['1.25 秒', '0.55 秒', '3.75 秒']);
+  await page.locator('#areaPicker').selectOption('1');
+  assert.equal(await page.locator('#softness').inputValue(), '12');
+  assert.equal(await page.locator('#offset').innerText(), '1, 0 px');
+  await page.locator('#clear').click();
+  assert.deepEqual(await times(page), ['1.25 秒', '3.75 秒']);
+  assert.ok(await area(page, 2).isChecked(), 'surviving area keeps its number');
+  assert.ok(await page.locator('#areaPicker').isHidden());
+  await page.locator('#appToastAction').click();
+  assert.deepEqual(await times(page), ['1.25 秒', '0.55 秒', '3.75 秒']);
+  assert.equal(await page.locator('#offset').innerText(), '1, 0 px');
+  assert.equal(await page.locator('#softness').inputValue(), '12');
+  await page.locator('#redo').click();
+  assert.ok(await area(page, 2).isChecked());
+  await page.locator('#undo').click();
+  await page.locator('#languageButton').click();
+  assert.deepEqual(await times(page), ['1.25 s', '0.55 s', '3.75 s']);
+  await page.locator('#sample').click();
+  await page.locator('#appConfirmOk').click();
+  await result(page);
+  assert.deepEqual(await times(page), ['2.50 s', '2.50 s']);
+  assert.ok(await page.locator('#areaMarkers').isHidden());
+}
+
+async function checkOverlap(page) {
+  const bus = [704, 456];
+  await page.locator('#quick').click();
+  const lake = await pixel(page, ...bus);
+  await drag(page, 0.1, 0.24, 0.38, 0.68);
+  await setRange(page, '#seek', 375);
+  const turned = await pixel(page, 250, 357);
+  await drag(page, 0.48, 0.48, 0.64, 0.73);
+  assert.deepEqual(await times(page), ['2.50 s', '0.55 s', '3.75 s', '2.50 s']);
+  assert.ok(isRed(await pixel(page, ...bus)), 'new area covers the old one at the base time');
+  await area(page, 1).click();
+  assert.ok(isRed(await pixel(page, ...bus)), 'switching areas must not change the stack');
+  const tapBus = async () => {
+    const box = await page.locator('#photo').boundingBox();
+    await page.mouse.click(box.x + box.width * 0.55, box.y + box.height * (456 / 720));
+  };
+  await tapBus();
+  assert.ok(await area(page, 3).isChecked());
+  await page.locator('[value=erase]').click();
+  await tapBus();
+  assert.deepEqual(await pixel(page, ...bus), lake, 'eraser only affects the top area');
+  await page.locator('[value=rect]').click();
+  await tapBus();
+  assert.ok(await area(page, 1).isChecked(), 'tap through the erased hole');
+  await page.locator('#undo').click();
+  assert.ok(await area(page, 3).isChecked());
+  assert.ok(isRed(await pixel(page, ...bus)));
+  await page.locator('#clear').click();
+  assert.deepEqual(await pixel(page, ...bus), lake);
+  await area(page, 1).click();
+  await page.locator('#extendArea').check();
+  await drag(page, 0.16, 0.42, 0.25, 0.56);
+  assert.deepEqual(await times(page), ['2.50 s', '0.55 s', '3.75 s']);
+  assert.deepEqual(await pixel(page, 250, 357), turned, 'adding to a lower area keeps upper pixels');
+  await area(page, 2).click();
+  assert.equal(await page.locator('#extendArea').isChecked(), false);
+  await page.locator('#clear').click();
+  assert.notDeepEqual(await pixel(page, 250, 357), turned);
+  await page.keyboard.press('Control+z');
+  assert.deepEqual(await pixel(page, 250, 357), turned);
+  assert.deepEqual(await pixel(page, ...bus), lake);
+}
+
 async function checkTouch(page) {
   const choose = (key) => page.locator('[data-mobile-page-target="' + key + '"]').tap();
   await choose('tools');
@@ -187,9 +307,9 @@ async function checkTouch(page) {
   await page.locator('[value=brush]').tap();
   await setRange(page, '#size', 20);
   await setRange(page, '#softness', 0);
-  const tapPhoto = async () => {
+  const tapPhoto = async (x = 704, y = 456) => {
     const box = await page.locator('#photo').boundingBox();
-    await page.touchscreen.tap(box.x + (box.width * 704) / 1280, box.y + (box.height * 456) / 720);
+    await page.touchscreen.tap(box.x + (box.width * x) / 1280, box.y + (box.height * y) / 720);
   };
   await tapPhoto();
   await choose('time');
@@ -212,6 +332,73 @@ async function checkTouch(page) {
   await page.locator('#outputFilename').fill('...');
   const [saved] = await save(page, 'time-brush.png', 1280, 720, [[704, 456]]);
   assert.deepEqual(saved, changed);
+  await choose('tools');
+  await page.locator('[value=brush]').tap();
+  const before = await pixel(page, 250, 357);
+  await tapPhoto(250, 357);
+  assert.equal(await page.locator('#areaPicker').inputValue(), '2');
+  await choose('time');
+  await page.locator('.frame').nth(6).tap();
+  const cat = await pixel(page, 250, 357);
+  assert.notDeepEqual(cat, before);
+  assert.deepEqual(await times(page), ['2.50 秒', '0.00 秒', '3.75 秒']);
+  await choose('tools');
+  await page.locator('#areaPicker').selectOption('1');
+  await page.locator('#extendArea').tap();
+  await tapPhoto(1040, 365);
+  assert.equal(await page.locator('#areaPicker option').count(), 2);
+  await choose('time');
+  assert.equal(await page.locator('#seek').inputValue(), '0');
+  await choose('export');
+  assert.deepEqual(await save(page, 'time-brush.png', 1280, 720, [[704, 456], [250, 357]]), [changed, cat]);
+}
+
+async function checkSmallScreen(page) {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const tab = (key) => page.locator('[data-mobile-page-target="' + key + '"]').tap();
+  await page.locator('#quick').tap();
+  await tab('tools');
+  await page.locator('[value=brush]').tap();
+  const box = await page.locator('#photo').boundingBox();
+  const mark = async (i) => {
+    const { x, y, width, height } = await page.locator('#photo').boundingBox();
+    await page.touchscreen.tap(x + width * (0.075 + (i % 3) * 0.35), y + height * (i < 3 ? 0.1 : 0.75));
+  };
+  // The first tap is under the Undo button. Revealing Reset must not push the
+  // image down and redirect the browser's compatibility click to that button.
+  for (let i = 0; i < 6; i++) {
+    await mark(i);
+    assert.equal(await page.locator('#areaPicker').inputValue(), String(i + 2));
+    assert.deepEqual(await page.locator('#photo').boundingBox(), box);
+  }
+  const targetVisible = () => page.waitForFunction(() => {
+    const list = document.querySelector('#moments').getBoundingClientRect();
+    const target = document.querySelector('#moments input:checked').getBoundingClientRect();
+    return target.height > 0 && target.top >= list.top && target.bottom <= list.bottom;
+  });
+  await tab('time');
+  await targetVisible();
+  assert.ok(await area(page, 7).isChecked());
+  await page.locator('#back').tap();
+  await tab('tools');
+  await page.locator('[value=erase]').tap();
+  await setRange(page, '#size', 35);
+  await mark(5);
+  assert.equal(await page.locator('#areaPicker option').count(), 6, 'erasing an entire area removes it');
+  await page.locator('#undo').tap();
+  assert.equal(await page.locator('#areaPicker').inputValue(), '7');
+  await page.locator('[value=rect]').tap();
+  const header = await page.locator('.app-header').boundingBox();
+  assert.ok((await page.locator('#photo').boundingBox()).y >= header.y + header.height, 'photo below header');
+  // Small marks have their number outside their painted pixels.
+  const number = await page.locator('#areaMarkers span').nth(1).boundingBox();
+  await page.touchscreen.tap(number.x + number.width / 2, number.y + number.height / 2);
+  assert.equal(await page.locator('#areaPicker').inputValue(), '2', 'select a brush area by its badge');
+  await page.locator('#areaPicker').selectOption('1');
+  await tab('time');
+  await targetVisible();
+  assert.equal(await page.locator('#seek').inputValue(), '55');
+  assert.equal((await times(page)).at(-1), '2.45 s', 'erased area restored with its time');
 }
 
 // canPlayType() is only a hint. If an import fails, ask an independent, visible
@@ -266,6 +453,53 @@ async function nativeDecode(page, name) {
     },
     { name, data: bytes.toString('base64') },
   );
+}
+
+async function checkVideoAreas(page, { name, w, h, center, marker, patch, mobile }) {
+  if (mobile) await page.locator('[data-mobile-page-target=time]').click();
+  await page.locator('#photo').scrollIntoViewIfNeeded();
+  // The left side of the corner square comes from the late shot. Leave its
+  // right side untouched, beyond the feather, as a control from the base.
+  const [x, y] = marker;
+  const outside = [x + 16, y];
+  const yellow = await pixel(page, ...outside);
+  assert.ok(yellow[0] > 180 && yellow[1] > 160 && yellow[2] < 90, 'base corner ' + yellow);
+  assert.ok(patch[2] < 160, 'early shot has a dark blue centre');
+  await drag(page, (x - 10) / w, (y - 11) / h, (x + 8) / w, (y + 11) / h);
+  assert.ok(await area(page, 2).isChecked());
+  await setRange(page, '#seek', 350);
+  await result(page);
+  const pink = await pixel(page, ...marker);
+  assert.ok(pink[0] > 160 && pink[1] < 80 && pink[2] > 160, 'late corner ' + pink);
+  assert.deepEqual(await pixel(page, ...center), patch, 'first area retained');
+
+  // Force both requests into a single JS turn, before a real seek can finish.
+  const switchDuringSeek = (time) => page.evaluate((cs) => {
+    document.querySelector('#patchTime').click();
+    const seek = document.querySelector('#seek');
+    seek.value = cs;
+    seek.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('[data-area-id="2"]').click();
+    return document.querySelector('#save').disabled;
+  }, time);
+  assert.ok(await switchDuringSeek(225), 'cannot export pending areas');
+  await result(page);
+  assert.ok(isRed(await pixel(page, ...center)), 'seek in the now inactive area committed');
+  assert.deepEqual(await pixel(page, ...marker), pink, 'active area kept its chosen frame');
+  assert.equal(await page.locator('#seek').inputValue(), '350');
+  assert.ok(await switchDuringSeek(0));
+  await result(page);
+  if (mobile) await page.locator('[data-mobile-page-target=tools]').click();
+  await page.evaluate(() => {
+    document.querySelector('#clear').click();
+    document.querySelector('#appToastAction').click();
+  });
+  await result(page);
+  assert.deepEqual((await times(page)).slice(1), ['0.00 s', '3.50 s']);
+  if (mobile) await page.locator('[data-mobile-page-target=export]').click();
+  const output = await save(page, 'CON-file.png', w, h, [center, marker, outside]);
+  assert.deepEqual(output, [patch, pink, yellow], name + ' three times in one PNG');
+  console.log('Time Brush multi-area video seeks and PNG OK', engine, name);
 }
 
 async function checkVideo(page) {
@@ -333,8 +567,10 @@ async function checkVideo(page) {
         await setRange(page, '#seek', cs);
         await result(page);
         const color = await pixel(page, ...center);
-        const inShot = cs >= 150 && cs < 300;
-        assert.ok(inShot ? isRed(color) : isBlue(color), name + ' seek ' + cs + ' cs: ' + color);
+        const matches = cs >= 150 && cs < 300
+          ? isRed(color)
+          : isBlue(color) && (cs < 150 ? color[2] < 160 : color[2] > 180);
+        assert.ok(matches, name + ' seek ' + cs + ' cs: ' + color);
       }
       console.log('Time Brush repeated seeks OK', engine, name);
     }
@@ -369,10 +605,12 @@ async function checkVideo(page) {
     await filename.fill('CON.png');
     const png = await save(page, 'CON-file.png', w, h, [center, marker]);
     assert.deepEqual(png, [patch, reference], name + ' output');
+    await checkVideoAreas(page, { name, w, h, center, marker, patch, mobile });
     await page.locator('#sample').click();
     await page.locator('#appConfirmOk').click();
     await result(page);
     assert.equal(await page.locator('video').count(), 0);
+    assert.deepEqual(await times(page), ['2.50 s', '2.50 s']);
     assert.equal(await page.locator('#offset').textContent(), '0, 0 px');
     assert.equal(await page.locator('#outputFilename').inputValue(), 'time-brush');
   }
@@ -596,7 +834,10 @@ async function main() {
   const browser = await require('playwright')[engine].launch();
   try {
     await scenario(browser, 'demo, PNG pixels, keyboard and undo', checkSample);
+    await scenario(browser, 'independent times, settings and deletion', checkAreas);
+    await scenario(browser, 'overlap order, mask hit testing and add to area', checkOverlap);
     await scenario(browser, 'self-extract, touch brush and eraser', checkTouch, { url: packed, phone: true });
+    await scenario(browser, 'small-screen area list and full erase', checkSmallScreen, { phone: true });
     await scenario(browser, 'video import, geometry and error recovery', checkVideo);
     await scenario(browser, 'invalid files, retry and name limits', checkInvalid);
     await scenario(browser, 'cancel, replacement and stale callbacks', checkRaces, { init: delayMedia });

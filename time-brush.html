@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f5f5f2">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Time Brush</title>
-  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+CiAgPHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjUiIGZpbGw9IiMxMDYyNGUiLz4KICA8cGF0aCBkPSJNNDQgMjkgMTkgNDZhNCA0IDAgMCAwIDAgN2wyNSAxN2EzLjYgMy42IDAgMCAwIDUuNy0zVjMyYTMuNiAzLjYgMCAwIDAtNS43LTNaIiBmaWxsPSIjZmZmZGYzIi8+CiAgPHBhdGggZD0iTTcyIDI5IDQ3IDQ2YTQgNCAwIDAgMCAwIDdsMjUgMTdhMy42IDMuNiAwIDAgMCA1LjctM1YzMmEzLjYgMy42IDAgMCAwLTUuNy0zWiIgZmlsbD0iI2IzZWZkMSIvPgogIDxjaXJjbGUgY3g9IjczIiBjeT0iMjQiIHI9IjExIiBmaWxsPSIjZmZiZDY3IiBzdHJva2U9IiMxMDYyNGUiIHN0cm9rZS13aWR0aD0iNSIvPgo8L3N2Zz4K">
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxNjYyNGYiLz4KICA8cGF0aCBkPSJNMjYgMTkgOSAzMWEzIDMgMCAwIDAgMCA1bDE3IDEyYTIuNSAyLjUgMCAwIDAgNC0yVjIxYTIuNSAyLjUgMCAwIDAtNC0yWiIgZmlsbD0iI2ZmZiIvPgogIDxwYXRoIGQ9Ik00OCAxOSAzMSAzMWEzIDMgMCAwIDAgMCA1bDE3IDEyYTIuNSAyLjUgMCAwIDAgNC0yVjIxYTIuNSAyLjUgMCAwIDAtNC0yWiIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMTY2MjRmIiBzdHJva2Utd2lkdGg9IjIuNSIvPgogIDxjaXJjbGUgY3g9IjQ5IiBjeT0iMTYiIHI9IjcuNSIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMTY2MjRmIiBzdHJva2Utd2lkdGg9IjMiLz4KPC9zdmc+Cg==">
   <style>
     :root {
       color-scheme: light;
@@ -475,6 +475,7 @@
       display: block;
       width: 100%;
       max-width: 100%;
+      scroll-margin-top: calc(var(--header-height) + 8px);
       height: auto;
       touch-action: none;
       cursor: crosshair;
@@ -483,6 +484,15 @@
       -webkit-touch-callout: none;
     }
     #photo:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; }
+    #areaMarkers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    #areaMarkers span {
+      position: absolute; display: grid; place-items: center;
+      min-width: 23px; height: 23px; border: 1.5px solid var(--accent);
+      background: #fff; color: var(--accent); border-radius: 12px;
+      font-size: 12px; font-weight: 750; padding-inline: 3px;
+      box-shadow: 0 1px 4px #12272350;
+    }
+    #areaMarkers .current { color: white; border-color: white; background: var(--accent); z-index: 1; }
     .cursor {
       position: absolute;
       transform: translate(-50%,-50%);
@@ -556,6 +566,43 @@
     .moments label > span { gap: 9px; }
     .moments .value { font-size: 16px; font-weight: 700; }
     .moments input:checked + span, .moments input:checked:hover + span { color: white; background: var(--accent); }
+    .moments.multiple {
+      display: flex;
+      flex-wrap: wrap;
+      max-height: 97px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scroll-padding: 4px;
+    }
+    .moments.multiple label { flex: 1 0 132px; }
+    .moments.multiple .value { font-size: 14px; white-space: nowrap; }
+    .area-name { white-space: nowrap; }
+    .section-heading:has(.area-picker:not([hidden])) { margin-bottom: 16px; }
+    .area-picker {
+      min-width: 0;
+      max-width: calc(100% - 50px);
+      height: 44px;
+      padding: 0 8px;
+      margin: -8px 0;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--accent);
+      background: var(--surface);
+      font: inherit;
+      font-weight: 650;
+      font-size: 13px;
+    }
+    .tools { container-type: inline-size; }
+    /* On short landscape phones keep even a minute-based time readable.
+       The remove button retains its accessible name and 44 px target. */
+    @container (max-width: 298px) {
+      .area-picker { padding-inline: 3px; }
+      .area-picker:not([hidden]) + #clear span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+    }
+    .add-strokes { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; cursor: pointer; }
+    .add-strokes input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+    .add-strokes:has(:disabled) { opacity: .55; cursor: default; }
+    .add-strokes + .range-setting { padding-top: 0; }
     .transport { display: flex; align-items: center; gap: 4px; margin: 1px -5px; }
     .editor input[type=range] {
       display: block;
@@ -594,7 +641,11 @@
     .frame:is(:hover, [aria-pressed=true]) { color: var(--accent); font-weight: 700; }
     .frame:is(:hover, [aria-pressed=true]) canvas { outline: 2px solid var(--accent); outline-offset: 1px; }
     .guidance { min-height: 44px; margin-top: 6px; color: var(--muted); font-size: 12px; }
-    #quick { flex-shrink: 0; }
+    .demo-actions { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 6px; }
+    .demo-actions:has(#quick[hidden]) { display: none; }
+    #quickCat { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+    .demo-actions:has(#quickCat:not([hidden])) #quick { border-color: transparent; font-size: 12px; padding-inline: 5px; }
+    .demo-actions:has(#quickCat:not([hidden])) #quick svg { display: none; }
     .controls { min-width: 0; display: grid; gap: 14px; }
     .picker { padding: 14px; }
     .drop {
@@ -687,7 +738,9 @@
       .editor { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
       .controls { display: contents; }
       .picker { order: -1; padding: 0; background: transparent; border: 0; box-shadow: none; }
-      .picker-info, .picker-info:has(#sample:not([hidden])) { min-height: 36px; margin: 0 -2px -6px 3px; padding: 0; }
+      /* Reserve the reset button's height before the first edit. Moving the
+         photo on touchend can deliver the following click to the toolbar. */
+      .picker-info, .picker-info:has(#sample:not([hidden])) { min-height: 44px; margin: 0 -2px -6px 3px; padding: 0; }
       .mobile-source { display: block; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
       #sourceInfo { display: none; }
       .drop { gap: 8px; }
@@ -707,7 +760,9 @@
       .film .frame { font-size: 11px; }
       .guidance { min-height: 0; margin-top: 8px; }
       .guidance { flex-direction: column; align-items: stretch; gap: 6px; }
-      #quick { width: 100%; }
+      .demo-actions .button { flex: 1 1 auto; }
+      .demo-actions:has(#quickCat:not([hidden])) .button { padding-inline: 5px; font-size: 12px; }
+      .area-picker { font-size: 16px; }
       .editor:not([data-page=time]) #time, .editor:not([data-page=tools]) #tools,
       .editor:not([data-page=export]) #export { display: none; }
       .tools, .export { padding: 14px; }
@@ -747,6 +802,12 @@
       .moments label > span { flex-wrap: wrap; column-gap: 5px; row-gap: 0; }
       .moments .value { white-space: nowrap; }
     }
+    @media (max-width: 650px), (max-width: 820px) and (max-height: 460px) {
+      .moments.multiple label { flex-basis: min(94px, 31%); }
+      .moments.multiple label > span { flex-direction: column; gap: 1px; line-height: 1.3; padding: 4px 1px; }
+      .moments.multiple label > span > svg { display: none; }
+      .moments.multiple .value { font-size: 13px; }
+    }
     @media (max-width: 370px) {
       .studio { padding-inline: 7px; }
       .preview-actions .toggle { padding: 5px; font-size: 11px; gap: 4px; }
@@ -760,7 +821,6 @@
       .page-intro, .guidance:has(#quick:not([hidden])) #hint { display: none; }
       .time { display: flex; flex-direction: column; }
       .guidance:has(#quick:not([hidden])) { order: -1; margin: 0 0 7px; }
-      .picker-info:not(:has(#sample:not([hidden]))) { display: none; }
     }
     @media (max-height: 460px) {
       .app-confirm-dialog { overflow: auto; max-height: calc(100dvh - 8px); }
@@ -778,7 +838,7 @@
       .editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, 42%); align-items: start; gap: 6px 10px; }
       .picker { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
       .drop { flex: 1 0 290px; }
-      .picker-info:has(#sample:not([hidden])) { min-width: 0; margin: 0; }
+      .picker-info, .picker-info:has(#sample:not([hidden])) { min-width: 0; margin: 0; }
       .studio { display: contents; }
       .preview-toolbar { grid-area: 2 / 1; min-height: 44px; }
       .preview-actions .toggle { padding-inline: 5px; font-size: 11px; }
@@ -888,7 +948,7 @@
     <div class="header-inner">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <img id="appBrandIcon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+CiAgPHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjUiIGZpbGw9IiMxMDYyNGUiLz4KICA8cGF0aCBkPSJNNDQgMjkgMTkgNDZhNCA0IDAgMCAwIDAgN2wyNSAxN2EzLjYgMy42IDAgMCAwIDUuNy0zVjMyYTMuNiAzLjYgMCAwIDAtNS43LTNaIiBmaWxsPSIjZmZmZGYzIi8+CiAgPHBhdGggZD0iTTcyIDI5IDQ3IDQ2YTQgNCAwIDAgMCAwIDdsMjUgMTdhMy42IDMuNiAwIDAgMCA1LjctM1YzMmEzLjYgMy42IDAgMCAwLTUuNy0zWiIgZmlsbD0iI2IzZWZkMSIvPgogIDxjaXJjbGUgY3g9IjczIiBjeT0iMjQiIHI9IjExIiBmaWxsPSIjZmZiZDY3IiBzdHJva2U9IiMxMDYyNGUiIHN0cm9rZS13aWR0aD0iNSIvPgo8L3N2Zz4K" alt="">
+          <img id="appBrandIcon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxNjYyNGYiLz4KICA8cGF0aCBkPSJNMjYgMTkgOSAzMWEzIDMgMCAwIDAgMCA1bDE3IDEyYTIuNSAyLjUgMCAwIDAgNC0yVjIxYTIuNSAyLjUgMCAwIDAtNC0yWiIgZmlsbD0iI2ZmZiIvPgogIDxwYXRoIGQ9Ik00OCAxOSAzMSAzMWEzIDMgMCAwIDAgMCA1bDE3IDEyYTIuNSAyLjUgMCAwIDAgNC0yVjIxYTIuNSAyLjUgMCAwIDAtNC0yWiIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMTY2MjRmIiBzdHJva2Utd2lkdGg9IjIuNSIvPgogIDxjaXJjbGUgY3g9IjQ5IiBjeT0iMTYiIHI9IjcuNSIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMTY2MjRmIiBzdHJva2Utd2lkdGg9IjMiLz4KPC9zdmc+Cg==" alt="">
         </div>
         <h1 class="brand-name" id="brandName"></h1>
       </div>
@@ -926,6 +986,7 @@
         <div class="stage" id="stage">
           <div class="picture">
             <canvas id="photo" width="1" height="1" role="application" tabindex="0" data-i18n-aria-label="photo" aria-describedby="keys"></canvas>
+            <div id="areaMarkers" aria-hidden="true" hidden></div>
             <div class="cursor" id="cursor" aria-hidden="true" hidden></div>
           </div>
           <span class="overlay" id="original" data-i18n="original" hidden></span>
@@ -934,15 +995,15 @@
         <span class="sr-only" id="keys" data-i18n="keys"></span>
         <span class="sr-only" id="coordinates" aria-live="polite"></span>
         <section class="time app-mobile-page" id="time" data-i18n-aria-label="time">
-          <fieldset class="segments moments">
+          <fieldset class="segments moments" id="moments">
             <legend class="sr-only" data-i18n="target"></legend>
             <label>
               <input type="radio" name="moment" value="base" id="baseTime">
               <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="m3 16 5-5 4 4 2-2 7 6"/><circle cx="15.5" cy="9" r="1.2"/></svg><span data-i18n="whole"></span><span id="baseValue" class="value"></span></span>
             </label>
-            <label>
+            <label class="area-moment">
               <input type="radio" name="moment" value="patch" id="patchTime">
-              <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="3 3"/><path d="m8.5 12 2.5 2.5 5-5"/></svg><span data-i18n="patch"></span><span id="patchValue" class="value"></span></span>
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="3 3"/><path d="m8.5 12 2.5 2.5 5-5"/></svg><span class="area-name"></span><span id="patchValue" class="value"></span></span>
             </label>
           </fieldset>
           <div class="transport">
@@ -953,7 +1014,10 @@
           <div class="film" id="film" role="group" data-i18n-aria-label="candidates"></div>
           <div class="guidance">
             <span id="hint"></span>
-            <button class="button secondary" type="button" id="quick" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 2 12l10 7zm10 0-10 7 10 7z" fill="currentColor" stroke-width="1.3"/></svg><span id="quickLabel"></span></button>
+            <div class="demo-actions">
+              <button class="button secondary" type="button" id="quick" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 2 12l10 7zm10 0-10 7 10 7z" fill="currentColor" stroke-width="1.3"/></svg><span id="quickLabel"></span></button>
+              <button class="button secondary" type="button" id="quickCat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="turnCat"></span></button>
+            </div>
           </div>
         </section>
       </div>
@@ -987,6 +1051,7 @@
         <section class="tools panel app-mobile-page" id="tools" aria-labelledby="toolsTitle" hidden>
           <div class="section-heading">
             <h2 id="toolsTitle" data-i18n="toolsTitle"></h2>
+            <select class="area-picker" id="areaPicker" data-i18n-aria-label="editArea" hidden></select>
             <button class="button quiet danger" id="clear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16m-11 0V3h6v3m3 0-.8 13.5a1.5 1.5 0 0 1-1.5 1.5H8.3a1.5 1.5 0 0 1-1.5-1.5L6 6m4 4v7m4-7v7"/></svg><span data-i18n="clear"></span></button>
           </div>
           <fieldset class="segments modes">
@@ -995,6 +1060,7 @@
             <label><input type="radio" name="tool" value="brush"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12 18 3a2 2 0 0 1 3 3l-9 8M11 13c-3-3-6 0-6 3 0 2-1 3-3 4 8 2 13-3 9-7Z"/></svg><span data-i18n="brush"></span></span></label>
             <label><input type="radio" name="tool" value="erase"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 13 10-10q1-1 2 0l6 6q1 1 0 2l-10 10H8l-5-5q-1-1.5 0-3Zm4-4 8 8m-5 4h11"/></svg><span data-i18n="erase"></span></span></label>
           </fieldset>
+          <label class="add-strokes"><input type="checkbox" id="extendArea"><span data-i18n="extendArea"></span></label>
           <div class="range-setting" id="sizeSetting">
             <label for="size" data-i18n="size"></label><output for="size" id="sizeValue"></output>
             <input id="size" type="range" min="1" max="35" step="1" value="9">
@@ -1089,6 +1155,7 @@
         <li data-i18n="helpBase"></li>
         <li data-i18n="helpMask"></li>
         <li data-i18n="helpTime"></li>
+        <li data-i18n="helpAreas"></li>
         <li data-i18n="helpSave"></li>
       </ol>
       <h3 data-i18n="helpEditing"></h3>
@@ -1145,7 +1212,7 @@ SOFTWARE.</pre>
           <summary data-i18n="thirdPartyTitle">使用ライブラリ・ライセンス</summary>
           <pre class="license-text" id="thirdPartyText"></pre>
         </details>
-        <div data-bk-info data-name="Time Brush" data-version="1.0.0" data-built="2026-12-27 02:31 UTC" data-revision="" data-variant="">
+        <div data-bk-info data-name="Time Brush" data-version="1.0.0" data-built="2026-12-27 05:57 UTC" data-revision="" data-variant="">
           <p class="bk-credit">Copyright (c) 2026 ttomohisa</p>
           <div class="bk-source"><span data-bk-ja>ソースコード</span><span data-bk-en>Source code</span><a data-bk-source href="https://github.com/ttomohisa/htmlapps-time-brush" rel="noopener noreferrer" target="_blank">https://github.com/ttomohisa/htmlapps-time-brush</a></div>
           <div class="bk-actions">
@@ -1165,8 +1232,8 @@ SOFTWARE.</pre>
     (() => {
       'use strict';
 
-      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Time Brush","nameJa":"そこだけ巻き戻し","slug":"time-brush","version":"1.0.0","description":"Pick a still from your video and paint in part of another moment.","descriptionJa":"動画から好きな一瞬を切り出し、選んだ場所だけ別の時刻の映像に差し替えます。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-time-brush"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":25,"selfExtractWarningMb":12}}};
-      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-27T02:31:38.1469008Z","repositoryUrl":"https://github.com/ttomohisa/htmlapps-time-brush","licenseText":"MIT License\n\nCopyright (c) 2026 ttomohisa\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.","thirdPartyNotices":"","app":{"name":"Time Brush","slug":"time-brush","version":"1.0.0"},"dependencies":[]};
+      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Time Brush","nameJa":"そこだけ巻き戻し","slug":"time-brush","version":"1.0.0","description":"Pick a still from your video, then choose a different moment for each area you mark.","descriptionJa":"動画から好きな一瞬を切り出し、囲んだ場所ごとに別の時刻の映像を重ねられます。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-time-brush"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":25,"selfExtractWarningMb":12}}};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-27T05:57:13.6055390Z","repositoryUrl":"https://github.com/ttomohisa/htmlapps-time-brush","licenseText":"MIT License\n\nCopyright (c) 2026 ttomohisa\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.","thirdPartyNotices":"","app":{"name":"Time Brush","slug":"time-brush","version":"1.0.0"},"dependencies":[]};
       // Asset payloads are Base64 exactly once. The JSON bundle itself is embedded directly.
       const assetBundle = {"schemaVersion":2,"dependencies":{}};
       const blobUrls = new Set();
@@ -1285,16 +1352,24 @@ SOFTWARE.</pre>
           "target": "時刻を変える場所",
           "whole": "写真全体",
           "patch": "選択部分",
+          "area": "範囲 {n}",
+          "editArea": "編集する範囲",
+          "extendArea": "この範囲に描き足す",
+          "turnCat": "猫の向きも変える",
+          "hintMulti": "番号を選んで、その範囲だけ時刻を変えられます。",
+          "removeArea": "この範囲を削除",
+          "areaRemoved": "範囲 {n} を削除しました",
+          "helpAreas": "重なった場所では、後から作った範囲が上になります。「四角」で写真上の番号や範囲内をタップして選ぶこともできます。消しゴム、削除、ぼかし、位置合わせは選んだ範囲だけに効きます。",
           "sec": "秒",
           "back": "0.05秒戻す",
           "forward": "0.05秒進める",
           "seek": "時刻を選択",
           "candidates": "別の時刻の候補",
           "hintBase": "残したい瞬間を選び、写真の上で差し替える場所を囲みます。",
-          "hintSwitch": "写真全体の時刻を調整中です。「選択部分」で範囲内の時刻を変えられます。",
-          "hintPatch": "囲った場所の候補です。背景が見える瞬間を選びます。",
+          "hintSwitch": "写真全体の時刻を調整中です。各範囲の時刻は変わりません。",
+          "hintPatch": "別の場所を囲むと、新しい範囲として時刻を選べます。",
           "hintQuick": "猫の表情はそのままに、バスの後ろの景色を見てみましょう。",
-          "hintDone": "「元と比較」でバスが写っていた写真を確認できます。",
+          "hintDone": "バスを消したまま、猫だけ別の時刻に変えられます。",
           "removeBus": "バスを消してみる",
           "restoreBus": "バスを戻す",
           "sampleName": "サンプル動画 · 湖畔の猫",
@@ -1335,7 +1410,7 @@ SOFTWARE.</pre>
           "saveTitle": "写真を保存",
           "outputFilename": "ファイル名",
           "save": "PNGで保存",
-          "exportHint": "選択枠は保存されません。",
+          "exportHint": "番号や枠は保存されません。",
           "downloaded": "ダウンロードを開始しました",
           "downloadFailed": "PNGを作成または保存できませんでした。もう一度お試しください。",
           "confirmTitle": "編集を破棄しますか？",
@@ -1350,8 +1425,8 @@ SOFTWARE.</pre>
           "helpDrop": "動画を点線の枠にドロップしても開けます。",
           "helpFiles": "動画が見つからないときは「ファイルから選択」をお試しください。",
           "helpBase": "「写真全体」で残したい瞬間を選びます。候補の画像、スライダー、左右のボタンで時刻を変えられます。",
-          "helpMask": "「四角」で写真の上をドラッグするか、「ブラシ」で塗ります。「消しゴム」で選択を削れます。スマホでは「範囲」でツールを選びます。",
-          "helpTime": "「選択部分」で、囲った場所の背景が見える時刻を探します。離れた場所を選んでも同じ時刻が適用されます。スマホでは「時間」を開きます。",
+          "helpMask": "「四角」で囲むか「ブラシ」で塗るたびに、別の番号の範囲ができます。「この範囲に描き足す」をオンにすると、同じ番号のまま追加できます。スマホでは「範囲」でツールを選びます。",
+          "helpTime": "写真の下で範囲の番号を選び、その場所の候補やスライダーで時刻を決めます。スマホでは「時間」を開きます。「写真全体」を変えても、各範囲の時刻はそのままです。",
           "helpSave": "「元と比較」で確認し、ファイル名を決めて「PNGで保存」を押します。スマホでは「保存」を開きます。長辺最大1,920 pxの合成写真を保存します。",
           "helpEditing": "自然につなぐコツ",
           "helpGuide": "「範囲を表示」で枠を隠し、「境界のぼかし」でつなぎ目を調整します。ブラシの太さは写真の短辺に対する割合です。選択枠や比較表示は出力に含まれません。",
@@ -1387,16 +1462,24 @@ SOFTWARE.</pre>
           "target": "Area to retime",
           "whole": "Whole photo",
           "patch": "Selection",
+          "area": "Area {n}",
+          "editArea": "Area to edit",
+          "extendArea": "Add to this area",
+          "turnCat": "Turn the cat’s head",
+          "hintMulti": "Choose an area number to change just its time.",
+          "removeArea": "Remove area",
+          "areaRemoved": "Area {n} removed",
+          "helpAreas": "Newer areas appear on top where they overlap. You can also tap an area or its number on the photo with Box to select it. Erasing, removal, feathering and alignment affect only the selected area.",
           "sec": "s",
           "back": "Back 0.05 seconds",
           "forward": "Forward 0.05 seconds",
           "seek": "Choose a time",
           "candidates": "Frame suggestions",
           "hintBase": "Choose a moment to keep, then drag over the area to replace.",
-          "hintSwitch": "Adjusting the base frame. Choose Selection to retime just the marked area.",
-          "hintPatch": "These thumbnails show the selected area. Pick a moment when the view is clear.",
+          "hintSwitch": "Changing the whole photo keeps each area at its own time.",
+          "hintPatch": "Draw another area to choose a different time for it.",
           "hintQuick": "Keep the cat looking at you and reveal the view behind the bus.",
-          "hintDone": "Use Compare to see the original photo with the bus.",
+          "hintDone": "Keep the bus out of view and change just the cat’s pose.",
           "removeBus": "Remove the bus",
           "restoreBus": "Bring back the bus",
           "sampleName": "Sample clip · Lakeside cat",
@@ -1437,7 +1520,7 @@ SOFTWARE.</pre>
           "saveTitle": "Save photo",
           "outputFilename": "Filename",
           "save": "Download PNG",
-          "exportHint": "Selection guides are excluded.",
+          "exportHint": "Numbers and guides are excluded.",
           "downloaded": "Download started",
           "downloadFailed": "Could not create or download the PNG. Try again.",
           "confirmTitle": "Discard your edits?",
@@ -1452,8 +1535,8 @@ SOFTWARE.</pre>
           "helpDrop": "You can also drop a video in the dashed area.",
           "helpFiles": "If a video is missing, try Choose from files.",
           "helpBase": "Choose Whole photo and find a moment to keep using the thumbnails, slider or step buttons.",
-          "helpMask": "Drag a Box or paint with Brush. Use Eraser to trim the selection. On phones, choose Select for these tools.",
-          "helpTime": "Choose Selection to browse close-ups of that area at different times. All selected areas use the same time. On phones, open Time.",
+          "helpMask": "Each Box or Brush stroke creates a numbered area. Turn on Add to this area to extend the current one. On phones, open Select to find these tools.",
+          "helpTime": "Choose an area number below the photo and use its close-ups or the slider to pick a time. On phones, open Time. Changing Whole photo keeps the times of all areas.",
           "helpSave": "Use Compare, edit the filename and select Download PNG. On phones, open Save. The result is a composite still up to 1,920 px on the long edge.",
           "helpEditing": "Blending the frames",
           "helpGuide": "Toggle Selection guides and adjust Feather to blend the edges. Brush size is a percentage of the shorter side. Guides and the original comparison are never exported.",
@@ -1680,10 +1763,18 @@ SOFTWARE.</pre>
           else button.removeAttribute('aria-current');
         }
       }
+      function revealPhoto() {
+        // After using controls below the picture on a small screen, a browser
+        // can leave its upper edge (including area numbers) behind the header.
+        if (!$('#pages').getClientRects().length) return;
+        if ($('#stage').getBoundingClientRect().top < $('.app-header').getBoundingClientRect().bottom) {
+          $('.preview-toolbar').scrollIntoView({ block: 'start', behavior: 'instant' });
+        }
+      }
       for (const button of all('[data-mobile-page-target]')) {
         button.addEventListener('click', () => {
           switchPage(button.dataset.mobilePageTarget);
-          if ($('#stage').getBoundingClientRect().top < 64) $('.preview-toolbar').scrollIntoView({ block: 'start' });
+          revealPhoto();
         });
       }
 
@@ -1693,10 +1784,73 @@ SOFTWARE.</pre>
         return seconds + (unit ? ' ' + translate('sec') : '');
       }
 
+      const momentTime = (s) => (s.mode && s.area ? s.area.time : s.baseTime);
+      const areaText = (area) => translate('area').replace('{n}', area.id);
+
+      // Keep the target in view within a long list. The list can reflow after
+      // device rotation, or be hidden when a user picks an area on the tools tab.
+      function revealMoment() {
+        const moments = $('#moments');
+        const selected = moments.querySelector('input:checked');
+        if (!selected || moments.scrollHeight <= moments.clientHeight) return;
+        const list = moments.getBoundingClientRect();
+        const rect = selected.getBoundingClientRect();
+        if (rect.top < list.top) moments.scrollTop += rect.top - list.top - 3;
+        else if (rect.bottom > list.bottom) moments.scrollTop += rect.bottom - list.bottom + 3;
+      }
+      new ResizeObserver(revealMoment).observe($('#moments'));
+
+      // Reuse the radios while scrubbing so focus and keyboard navigation survive.
+      function syncAreas(s) {
+        const moments = $('#moments');
+        const picker = $('#areaPicker');
+        const multiple = s.areas.length > 1;
+        moments.classList.toggle('multiple', multiple);
+        $('#toolsTitle').classList.toggle('sr-only', multiple);
+        picker.hidden = !multiple;
+        picker.disabled = Boolean(s.gesture);
+        $('#clear').title = $('#clear span').textContent = translate(multiple ? 'removeArea' : 'clear');
+        $('#extendArea').disabled = !s.area || s.tool === 'erase' || Boolean(s.gesture);
+        $('#extendArea').checked = s.extend;
+        const markers = $('#areaMarkers');
+        while (markers.childElementCount > s.areas.length) markers.lastChild.remove();
+        const labels = all('.area-moment');
+        const count = Math.max(1, s.areas.length);
+        while (labels.length > count) labels.pop().remove();
+        while (picker.options.length > s.areas.length) picker.remove(picker.options.length - 1);
+        while (labels.length < count) {
+          const label = labels[0].cloneNode(true);
+          label.querySelector('input').removeAttribute('id');
+          label.querySelector('.value').removeAttribute('id');
+          labels.push(label);
+          moments.append(label);
+        }
+        for (const [i, label] of labels.entries()) {
+          const area = s.areas[i];
+          const input = label.querySelector('input');
+          input.disabled = !area || Boolean(s.gesture);
+          input.dataset.areaId = area ? area.id : '';
+          input.value = area ? String(area.id) : 'patch';
+          input.checked = Boolean(s.mode && area && area === s.area);
+          label.querySelector('.area-name').textContent = area ? areaText(area) : translate('patch');
+          label.querySelector('.value').textContent = area ? timeText(area.time) : '—';
+          if (area) {
+            const option = picker.options[i] || picker.appendChild(document.createElement('option'));
+            option.value = String(area.id);
+            option.textContent = areaText(area) + ' · ' + timeText(area.time);
+            const marker = markers.children[i] || markers.appendChild(document.createElement('span'));
+            marker.textContent = area.id;
+            marker.classList.toggle('current', area === s.area);
+          }
+        }
+        if (s.area) picker.value = String(s.area.id);
+        if (s.areas.length > 2) revealMoment();
+      }
+
       function sync(s) {
         const editing = s.preview;
         const usable = ready(s) && !s.gesture;
-        const selection = Boolean(s.bounds);
+        const selection = Boolean(s.area);
         const problem = s.phase === 'error';
         const name = s.file ? s.file.name : translate('sampleName');
         $('#sourceName').textContent = name;
@@ -1720,8 +1874,8 @@ SOFTWARE.</pre>
         if (!editing) return;
 
         $('#dimensions').textContent = s.w + ' × ' + s.h + ' px';
-        $('#undo').disabled = !usable || !s.past.length;
-        $('#redo').disabled = !usable || !s.future.length;
+        $('#undo').disabled = Boolean(s.gesture) || !s.past.length;
+        $('#redo').disabled = Boolean(s.gesture) || !s.future.length;
         $('#clear').disabled = !usable || !selection;
         $('#seeking').hidden = s.phase !== 'processing';
         $('#original').hidden = !s.compare;
@@ -1730,12 +1884,10 @@ SOFTWARE.</pre>
         $('#compare').setAttribute('aria-pressed', String(s.compare));
         $('#guide').setAttribute('aria-pressed', String(s.guide && !s.compare));
         $('#baseTime').disabled = $('#seek').disabled = Boolean(s.gesture);
-        $('#patchTime').disabled = !selection || Boolean(s.gesture);
         $('#baseTime').checked = s.mode === 0;
-        $('#patchTime').checked = s.mode === 1;
-        $('#baseValue').textContent = timeText(s.times[0]);
-        $('#patchValue').textContent = selection ? timeText(s.times[1]) : '—';
-        const cs = s.times[s.mode];
+        $('#baseValue').textContent = timeText(s.baseTime);
+        syncAreas(s);
+        const cs = momentTime(s);
         $('#seek').max = s.end;
         $('#seek').value = cs;
         $('#seek').setAttribute('aria-valuetext', timeText(cs));
@@ -1749,16 +1901,17 @@ SOFTWARE.</pre>
         }
         const quick =
           !s.file &&
-          s.past.length === 1 &&
-          s.past[0].preset &&
-          !s.checkpoint &&
-          s.times[0] === 250 &&
-          [55, 250].includes(s.times[1]) &&
-          !s.dx &&
-          !s.dy;
-        const removed = s.times[1] === 55;
+          s.areas.length === 1 &&
+          s.area.strokes.length === 1 &&
+          s.area.strokes[0].preset &&
+          s.baseTime === 250 &&
+          [55, 250].includes(s.area.time) &&
+          !s.area.dx &&
+          !s.area.dy;
+        const removed = s.area?.time === 55;
         $('#quick').hidden = !quick;
-        $('#quick').disabled = !usable;
+        $('#quickCat').hidden = !quick || !removed;
+        $('#quick').disabled = $('#quickCat').disabled = !usable;
         $('#quickLabel').textContent = translate(removed ? 'restoreBus' : 'removeBus');
         $('#hint').textContent = translate(
           quick
@@ -1768,25 +1921,27 @@ SOFTWARE.</pre>
             : !selection
               ? 'hintBase'
               : s.mode
-                ? 'hintPatch'
+                ? s.areas.length > 1 ? 'hintMulti' : 'hintPatch'
                 : 'hintSwitch',
         );
         for (const tool of all('[name="tool"]')) {
           tool.checked = s.tool === tool.value;
-          tool.disabled = Boolean(s.gesture);
+          tool.disabled = Boolean(s.gesture) || (!selection && tool.value === 'erase');
         }
+        $('#sizeSetting').hidden = s.tool === 'rect';
         $('#size').disabled = s.tool === 'rect' || !!s.gesture;
         $('#size').value = s.size;
         $('#sizeValue').textContent = s.size + '%';
         $('#softness').disabled = !usable;
-        $('#softness').value = s.feather;
-        $('#softnessValue').textContent = s.feather + ' px';
+        const { feather, dx, dy } = s.area || { feather: s.defaultFeather, dx: 0, dy: 0 };
+        $('#softness').value = feather;
+        $('#softnessValue').textContent = feather + ' px';
         $('#align').disabled = !usable || !selection;
-        $('#resetShift').disabled = !usable || (!s.dx && !s.dy);
-        $('#offset').textContent = s.dx + ', ' + s.dy + ' px';
+        $('#resetShift').disabled = !usable || (!dx && !dy);
+        $('#offset').textContent = dx + ', ' + dy + ' px';
         for (const button of all('[data-shift]')) {
           const [x, y] = button.dataset.shift.split(',').map(Number);
-          button.disabled = !usable || !selection || Math.abs(s.dx + x) > s.limitX || Math.abs(s.dy + y) > s.limitY;
+          button.disabled = !usable || !selection || Math.abs(dx + x) > s.limitX || Math.abs(dy + y) > s.limitY;
         }
       }
 
@@ -1819,7 +1974,7 @@ SOFTWARE.</pre>
           s.mask,
           s.soft,
           s.layer,
-          s.checkpoint,
+          ...s.areas.map((area) => area.tile?.image),
           ...s.film.flatMap((item) => [item.thumb, item.tile]),
         ]) {
           if (bitmap) bitmap.width = bitmap.height = 0;
@@ -1832,6 +1987,9 @@ SOFTWARE.</pre>
         AppToast.dismiss();
         photo.width = photo.height = 1;
         $('#film').replaceChildren();
+        $('#areaPicker').replaceChildren();
+        $('#areaMarkers').replaceChildren();
+        for (const label of all('.area-moment').slice(1)) label.remove();
         for (const id of ['dimensions', 'coordinates', 'baseValue', 'patchValue', 'offset', 'hint']) {
           $('#' + id).textContent = '';
         }
@@ -1861,18 +2019,19 @@ SOFTWARE.</pre>
           decoding: false,
           nextThumb: 0,
           shown: [-1, -1],
-          times: [0, 0],
+          baseTime: 0,
+          areas: [],
+          area: null,
+          maskOwner: null,
+          nextId: 1,
+          extend: false,
           mode: 0,
           tool: 'rect',
           size: 9,
-          feather: 5,
-          dx: 0,
-          dy: 0,
+          defaultFeather: 5,
           past: [],
           future: [],
-          bounds: null,
           gesture: null,
-          checkpoint: null,
           compare: false,
           guide: true,
           animation: 0,
@@ -2042,11 +2201,15 @@ SOFTWARE.</pre>
         s.mask = canvas(s.w, s.h, true);
         s.soft = canvas(s.w, s.h);
         s.layer = canvas(s.w, s.h);
-        s.times.fill(Math.round(s.end / 2));
+        s.baseTime = Math.round(s.end / 2);
         if (!s.file) {
-          s.past.push({ tool: 'rect', from: { x: 543, y: 295 }, to: { x: 1099, y: 569 }, preset: true });
-          replay(s);
-          processMask(s);
+          const area = newArea(s);
+          const strokes = [{ tool: 'rect', from: { x: 543, y: 295 }, to: { x: 1099, y: 569 }, preset: true }];
+          area.strokes = strokes;
+          s.areas.push(area);
+          s.area = area;
+          s.past.push({ area, index: 0, before: null, after: strokes, previous: null });
+          prepareMask(s, area);
           s.mode = 1;
         }
         s.defaultName = s.file ? safeStem(s.file.name.replace(/\.[^.]+$/, '') + '-time-brush') : 'time-brush';
@@ -2095,13 +2258,30 @@ SOFTWARE.</pre>
         }
       }
 
+      // The decoder keeps just two full-size frames. Inactive areas keep their
+      // cropped, already masked pixels. Finish any pending inactive area before
+      // reusing the second slot for the area currently being edited.
+      function nextFrame(s) {
+        if (s.shown[0] !== s.baseTime) return { area: null, cs: s.baseTime };
+        const pending = s.areas.find((a) => a !== s.area && !tileCurrent(a));
+        if (pending) return { area: pending, cs: pending.time };
+        if (s.area && s.shown[1] !== s.area.time) return { area: s.area, cs: s.area.time };
+        return null;
+      }
+
+      function stillWanted(s, area, cs) {
+        const request = nextFrame(s);
+        return request?.area === area && request.cs === cs;
+      }
+
       function requestFrames(s) {
-        // Clearing the mask needs only the base, even during a thumbnail seek.
-        if (s.preview && s.times[1] === s.shown[0] && s.shown[1] !== s.shown[0]) {
+        // A new area starts at the base time. It can be drawn immediately,
+        // even while the decoder is busy with background thumbnails.
+        if (s.area && s.area.time === s.shown[0] && s.shown[1] !== s.shown[0]) {
           s.frames[1].getContext('2d').drawImage(s.frames[0], 0, 0);
           s.shown[1] = s.shown[0];
         }
-        if (s.times.some((t, i) => t !== s.shown[i])) {
+        if (nextFrame(s)) {
           phase(s, 'processing');
           sync(s);
         } else {
@@ -2128,29 +2308,36 @@ SOFTWARE.</pre>
         s.decoding = true;
         try {
           while (current(s)) {
-            const index = s.times.findIndex((cs, i) => s.shown[i] !== cs);
-            if (index !== -1) {
-              const cs = s.times[index];
+            const request = nextFrame(s);
+            if (request) {
+              const { area, cs } = request;
+              const index = area ? 1 : 0;
               const target = s.frames[index];
               try {
                 if (s.shown[1 - index] === cs) {
                   target.getContext('2d').drawImage(s.frames[1 - index], 0, 0);
-                } else {
+                } else if (s.shown[index] !== cs) {
                   if (s.file) await seekVideo(s, cs);
                   if (!current(s)) return;
-                  if (cs !== s.times[index]) continue;
+                  if (!stillWanted(s, area, cs)) continue;
                   drawFrame(s, target, cs);
                 }
                 s.shown[index] = cs;
               } catch (error) {
                 if (!current(s)) return;
-                if (cs !== s.times[index]) continue;
+                if (!stillWanted(s, area, cs)) continue;
                 if (!s.preview) {
                   failOpen(s, error);
                   return;
                 }
-                s.times = [...s.shown];
+                if (!area) s.baseTime = s.shown[0];
+                else area.time = area.tile && area.tile.time !== cs ? area.tile.time : s.baseTime;
                 warn('seekFailed');
+                continue;
+              }
+              if (area && area !== s.area) {
+                prepareMask(s, area);
+                bakeArea(s, area);
               }
               continue;
             }
@@ -2245,7 +2432,7 @@ SOFTWARE.</pre>
         if (!item.available) return;
         const { tile, thumb } = item;
         const g = tile.getContext('2d');
-        const box = s.mode && s.bounds;
+        const box = s.mode && s.area?.bounds;
         const cx = box ? box.x + box.w / 2 : s.w / 2;
         const cy = box ? box.y + box.h / 2 : s.h / 2;
         // Use the same crop for each time. Fit the entire selection, even on tall clips.
@@ -2271,32 +2458,53 @@ SOFTWARE.</pre>
       function setTime(s, cs, demo = false) {
         if (!current(s) || !s.preview || s.gesture) return;
         cs = clamp(cs, 0, s.end);
-        if (s.times[s.mode] === cs && !s.compare) return;
+        if (momentTime(s) === cs && !s.compare) return;
         changed(s, !demo);
-        s.times[s.mode] = cs;
-        if (!s.bounds) s.times[1] = cs;
+        if (s.mode && s.area) s.area.time = cs;
+        else s.baseTime = cs;
+        requestFrames(s);
+      }
+
+      function selectMoment(s, area) {
+        if (!current(s) || !s.preview || s.gesture) return;
+        if (area !== s.area) s.extend = false;
+        if (area) {
+          s.area = area;
+          s.guide = true;
+        }
+        s.mode = area ? 1 : 0;
+        s.compare = false;
+        renderFilm(s);
         requestFrames(s);
       }
 
       $('#seek').addEventListener('input', (event) => setTime(active, event.target.valueAsNumber));
-      $('#back').addEventListener('click', () => setTime(active, active.times[active.mode] - 5));
-      $('#forward').addEventListener('click', () => setTime(active, active.times[active.mode] + 5));
-      for (const input of all('[name="moment"]')) {
-        input.addEventListener('change', () => {
-          const s = active;
-          s.mode = input.value === 'patch' ? 1 : 0;
-          s.compare = false;
-          renderFilm(s);
-          sync(s);
-          if (ready(s)) present(s);
-        });
-      }
+      $('#back').addEventListener('click', () => setTime(active, momentTime(active) - 5));
+      $('#forward').addEventListener('click', () => setTime(active, momentTime(active) + 5));
+      $('#moments').addEventListener('change', (event) => {
+        const id = Number(event.target.dataset.areaId);
+        selectMoment(active, active.areas.find((area) => area.id === id));
+      });
+      $('#areaPicker').addEventListener('change', (event) => {
+        const id = Number(event.target.value);
+        selectMoment(active, active.areas.find((area) => area.id === id));
+      });
+      $('#extendArea').addEventListener('change', (event) => {
+        active.extend = event.target.checked;
+        if (active.extend) selectMoment(active, active.area);
+      });
       $('#quick').addEventListener('click', () => {
         const s = active;
         s.mode = 1;
-        s.guide = s.times[1] === 55;
+        s.guide = s.area.time === 55;
         renderFilm(s);
         setTime(s, s.guide ? 250 : 55, true);
+      });
+      $('#quickCat').addEventListener('click', () => {
+        const s = active;
+        commitStroke(s, {
+          tool: 'rect', from: { x: 113, y: 149 }, to: { x: 493, y: 495 }, create: true,
+        }, 375);
       });
 
       $('#compare').addEventListener('click', () => {
@@ -2319,6 +2527,7 @@ SOFTWARE.</pre>
           s.compare = false;
           s.guide = true;
           sync(s);
+          revealPhoto();
           if (ready(s)) present(s);
         });
       }
@@ -2329,20 +2538,20 @@ SOFTWARE.</pre>
       $('#softness').addEventListener('input', (event) => {
         const s = active;
         changed(s);
-        s.feather = event.target.valueAsNumber;
-        processMask(s);
+        if (s.area) {
+          s.area.feather = event.target.valueAsNumber;
+          processMask(s, s.area);
+        } else {
+          s.defaultFeather = event.target.valueAsNumber;
+        }
         sync(s);
         compose(s);
       });
 
-      // A history item is a stroke in output pixels. Fold the oldest items into one
-      // checkpoint so memory does not grow by a whole full-resolution image per edit.
+      // Vector strokes are shared by history entries. Undo never needs a
+      // full-resolution bitmap for every gesture.
       function stroke(ctx, op) {
         const { tool, from, to } = op;
-        if (tool === 'clear') {
-          ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-          return;
-        }
         ctx.save();
         ctx.fillStyle = ctx.strokeStyle = '#fff';
         if (tool === 'rect') {
@@ -2368,11 +2577,20 @@ SOFTWARE.</pre>
         }
         ctx.restore();
       }
-      function replay(s) {
+      function newArea(s, time = s.baseTime) {
+        if (!s.areas.length) s.nextId = 1;
+        return {
+          id: s.nextId++, time, dx: 0, dy: 0, feather: s.defaultFeather,
+          strokes: [], bounds: null, tile: null,
+        };
+      }
+
+      function prepareMask(s, area) {
+        if (s.maskOwner === area) return;
         const g = s.mask.getContext('2d');
         g.clearRect(0, 0, s.w, s.h);
-        if (s.checkpoint) g.drawImage(s.checkpoint, 0, 0);
-        for (const op of s.past) stroke(g, op);
+        for (const op of area.strokes) stroke(g, op);
+        processMask(s, area);
       }
 
       // Separable box blur of alpha only. Replicating edge pixels avoids an unwanted
@@ -2401,15 +2619,44 @@ SOFTWARE.</pre>
         }
       }
 
-      function processMask(s) {
-        const pixels = s.mask.getContext('2d').getImageData(0, 0, s.w, s.h);
+      // Brush edits are often tiny compared with a video frame. Bound the read
+      // and blur by the strokes that add ink. Erasing cannot grow this window.
+      function strokeBounds(strokes) {
+        let left = Infinity, top = Infinity, right = 0, bottom = 0;
+        function include(point, radius) {
+          left = Math.min(left, point.x - radius);
+          right = Math.max(right, point.x + radius);
+          top = Math.min(top, point.y - radius);
+          bottom = Math.max(bottom, point.y + radius);
+        }
+        for (const op of strokes) {
+          if (op.tool === 'erase') continue;
+          const radius = op.tool === 'rect' ? 0 : op.width / 2;
+          include(op.from, radius);
+          include(op.to, radius);
+          for (const point of op.points || []) include(point, radius);
+        }
+        return { x: left, y: top, w: right - left, h: bottom - top };
+      }
+
+      function paddedBounds(s, bounds, margin) {
+        const x = Math.max(0, Math.floor(bounds.x) - margin);
+        const y = Math.max(0, Math.floor(bounds.y) - margin);
+        return {
+          x, y,
+          w: Math.min(s.w, Math.ceil(bounds.x + bounds.w) + margin) - x,
+          h: Math.min(s.h, Math.ceil(bounds.y + bounds.h) + margin) - y,
+        };
+      }
+
+      function processMask(s, area) {
+        s.maskOwner = area;
+        const box = paddedBounds(s, area.bounds || strokeBounds(area.strokes), area.feather + 1);
+        const pixels = s.mask.getContext('2d').getImageData(box.x, box.y, box.w, box.h);
         const data = pixels.data;
-        let top = s.h,
-          bottom = -1,
-          left = s.w,
-          right = -1;
-        for (let y = 0, i = 3; y < s.h; y++) {
-          for (let x = 0; x < s.w; x++, i += 4) {
+        let top = box.h, bottom = -1, left = box.w, right = -1;
+        for (let y = 0, i = 3; y < box.h; y++) {
+          for (let x = 0; x < box.w; x++, i += 4) {
             if (!data[i]) continue;
             if (y < top) top = y;
             bottom = y;
@@ -2417,98 +2664,200 @@ SOFTWARE.</pre>
             if (x > right) right = x;
           }
         }
-        s.bounds = right < 0 ? null : { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
-        if (s.feather && s.bounds) {
-          blurAlpha(data, s.w, s.h, s.feather);
-          s.soft.getContext('2d').putImageData(pixels, 0, 0);
+        area.bounds = right < 0 ? null : {
+          x: box.x + left, y: box.y + top, w: right - left + 1, h: bottom - top + 1,
+        };
+        if (area.feather && area.bounds) {
+          blurAlpha(data, box.w, box.h, area.feather);
+          s.soft.getContext('2d').putImageData(pixels, box.x, box.y);
         }
       }
 
-      function updateMask(s, op) {
-        const wasSelected = Boolean(s.bounds);
-        processMask(s);
-        if (wasSelected && !s.bounds) {
-          op.restore = { time: s.times[1], dx: s.dx, dy: s.dy };
-          s.times[1] = s.times[0];
-          s.dx = s.dy = 0;
-        } else if (!wasSelected && s.bounds && op.restore) {
-          s.times[1] = op.restore.time;
-          s.dx = op.restore.dx;
-          s.dy = op.restore.dy;
+      // An edit changes one area's strokes or membership. Keep time and
+      // alignment on the area itself, including when it is temporarily removed.
+      function applyEdit(s, edit, forward) {
+        const { area, index, previous } = edit;
+        const strokes = forward ? edit.after : edit.before;
+        s.maskOwner = null;
+        if (strokes) {
+          area.strokes = strokes;
+          area.bounds = null;
+          prepareMask(s, area);
         }
-        s.mode = s.bounds ? 1 : 0;
+        if (strokes && area.bounds) {
+          if (!s.areas.includes(area)) s.areas.splice(index, 0, area);
+          if (s.area !== area) s.extend = false;
+          s.area = area;
+        } else {
+          // Erasing the last pixel is equivalent to removing that area.
+          if (forward) edit.after = null;
+          if (area.tile) area.tile.image.width = area.tile.image.height = 0;
+          area.tile = null;
+          if (s.areas[index] === area) s.areas.splice(index, 1);
+          s.area = s.areas.includes(previous) ? previous : s.areas[index] || s.areas.at(-1) || null;
+          s.extend = false;
+          if (s.area) prepareMask(s, s.area);
+          else if (s.tool === 'erase') s.tool = 'brush';
+        }
+        s.mode = s.area ? 1 : 0;
         s.guide = true;
         changed(s);
         renderFilm(s);
         requestFrames(s);
       }
 
-      function commitStroke(s, op) {
+      function commitStroke(s, op, time = s.baseTime) {
+        const create = op.create || !s.area;
+        const area = create ? newArea(s, time) : s.area;
+        const edit = {
+          area,
+          index: create ? s.areas.length : s.areas.indexOf(area),
+          previous: s.area,
+          before: create ? null : area.strokes,
+          after: op.tool === 'clear' ? null : [...area.strokes, op],
+        };
         s.future.length = 0;
-        s.past.push(op);
-        if (s.past.length > HISTORY_LIMIT) {
-          s.checkpoint ||= canvas(s.w, s.h);
-          stroke(s.checkpoint.getContext('2d'), s.past.shift());
-        }
-        stroke(s.mask.getContext('2d'), op);
-        updateMask(s, op);
+        s.past.push(edit);
+        if (s.past.length > HISTORY_LIMIT) s.past.shift();
+        applyEdit(s, edit, true);
       }
 
       function historyStep(s, redo) {
-        if (!ready(s) || s.gesture) return;
-        const op = (redo ? s.future : s.past).pop();
-        if (!op) return;
-        (redo ? s.past : s.future).push(op);
-        replay(s);
-        updateMask(s, op);
+        // The active area can still be seeking after another area was removed.
+        // Structural edits are synchronous. The decoder rechecks the new target.
+        if (!current(s) || !s.preview || s.gesture) return;
+        const edit = (redo ? s.future : s.past).pop();
+        if (!edit) return;
+        (redo ? s.past : s.future).push(edit);
+        applyEdit(s, edit, redo);
       }
       $('#undo').addEventListener('click', () => historyStep(active, false));
       $('#redo').addEventListener('click', () => historyStep(active, true));
       $('#clear').addEventListener('click', () => {
         const s = active;
+        const message = s.areas.length > 1
+          ? translate('areaRemoved').replace('{n}', s.area.id)
+          : translate('cleared');
         commitStroke(s, { tool: 'clear' });
         const revision = s.revision;
-        toast('cleared', {
+        showToast(message, {
           actionLabel: translate('undo'),
           duration: 5500,
           onAction() {
-            if (!ready(s) || s.revision !== revision) return;
+            if (!current(s) || s.gesture || s.revision !== revision) return;
             historyStep(s, false);
             toast('undone');
           },
         });
       });
 
-      // Keep the composited photo separate from comparison, guides and the cursor.
+      // Keep one cropped, premultiplied patch per visible area. The mask,
+      // feather and full-resolution source buffers are shared across all areas.
+      function tileCurrent({ tile, time, dx, dy, feather, strokes }) {
+        return tile && tile.time === time && tile.dx === dx && tile.dy === dy &&
+          tile.feather === feather && tile.strokes === strokes;
+      }
+
+      function bakeArea(s, area) {
+        if (tileCurrent(area)) return;
+        const { time, dx, dy, feather, bounds, strokes } = area;
+        const { x, y, w, h } = paddedBounds(s, bounds, feather);
+        const image = area.tile?.image || canvas(w, h);
+        if (image.width !== w) image.width = w;
+        if (image.height !== h) image.height = h;
+        const ctx = image.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(s.frames[1], dx - x, dy - y);
+        ctx.globalCompositeOperation = 'destination-in';
+        ctx.drawImage(feather ? s.soft : s.mask, -x, -y);
+        ctx.globalCompositeOperation = 'source-over';
+        area.tile = { x, y, image, time, dx, dy, feather, strokes };
+      }
+
+      function drawDraft(s, ctx) {
+        const area = s.gesture.create ? null : s.area;
+        const draft = s.soft.getContext('2d');
+        draft.clearRect(0, 0, s.w, s.h);
+        if (area) draft.drawImage(s.mask, 0, 0);
+        stroke(draft, s.gesture);
+        const layer = s.layer.getContext('2d');
+        layer.clearRect(0, 0, s.w, s.h);
+        if (area) layer.drawImage(s.frames[1], area.dx, area.dy);
+        else layer.drawImage(s.frames[0], 0, 0);
+        layer.globalCompositeOperation = 'destination-in';
+        layer.drawImage(s.soft, 0, 0);
+        layer.globalCompositeOperation = 'source-over';
+        ctx.drawImage(s.layer, 0, 0);
+      }
+
       function compose(s) {
         const ctx = s.output.getContext('2d');
         ctx.drawImage(s.frames[0], 0, 0);
-        if (s.bounds || s.gesture) {
-          let mask = s.mask;
-          if (s.gesture) {
-            const draft = s.soft.getContext('2d');
-            draft.clearRect(0, 0, s.w, s.h);
-            draft.drawImage(s.mask, 0, 0);
-            stroke(draft, s.gesture);
-            mask = s.soft;
-          } else if (s.feather) mask = s.soft;
-          const g = s.layer.getContext('2d');
-          g.clearRect(0, 0, s.w, s.h);
-          g.drawImage(s.frames[1], s.dx, s.dy);
-          g.globalCompositeOperation = 'destination-in';
-          g.drawImage(mask, 0, 0);
-          g.globalCompositeOperation = 'source-over';
-          ctx.drawImage(s.layer, 0, 0);
+        if (s.area && !s.gesture) {
+          prepareMask(s, s.area);
+          bakeArea(s, s.area);
         }
+        for (const area of s.areas) {
+          if (s.gesture && !s.gesture.create && area === s.area) drawDraft(s, ctx);
+          else {
+            const { image, x, y } = area.tile;
+            ctx.drawImage(image, x, y);
+          }
+        }
+        if (s.gesture?.create) drawDraft(s, ctx);
         present(s);
+      }
+
+      function positionMarkers(s, scale) {
+        const markers = $('#areaMarkers').children;
+        const occupied = [];
+        const maxX = Math.max(1, s.w * scale - 27);
+        const maxY = Math.max(1, s.h * scale - 24);
+        for (const [i, area] of s.areas.entries()) {
+          const { x, y, w, h } = area.bounds;
+          const l = x * scale, t = y * scale;
+          const r = (x + w) * scale, b = (y + h) * scale;
+          const cx = (l + r - 23) / 2, cy = (t + b - 23) / 2;
+          // Keep small strokes visible. Try another edge if a newer area
+          // starts on top of the number belonging to a previous area.
+          const choices = Math.min(r - l, b - t) < 46
+            ? [[r + 1, cy], [l - 24, cy], [cx, t - 24], [cx, b + 1]]
+            : [[l - 6, t - 6], [r - 17, t - 6], [l - 6, b - 17], [r - 17, b - 17]];
+          const [left, top] = choices.find(([u, v]) =>
+            u >= 1 && v >= 1 && u <= maxX && v <= maxY &&
+            !occupied.some(([a, b]) => Math.abs(u - a) < 26 && Math.abs(v - b) < 24),
+          ) || [clamp(choices[0][0], 1, maxX), clamp(choices[0][1], 1, maxY)];
+          occupied.push([left, top]);
+          markers[i].style.left = left + 'px';
+          markers[i].style.top = top + 'px';
+        }
       }
 
       function present(s) {
         display.drawImage(s.compare ? s.frames[0] : s.output, 0, 0);
-        if (s.compare || !s.guide || (!s.bounds && !s.gesture)) return;
-        const unit = Math.max(1, s.w / Math.max(1, photo.getBoundingClientRect().width));
-        const last = s.gesture || s.past[s.past.length - 1];
-        const single = last?.tool === 'rect' && (!s.bounds || (!s.gesture && s.past.length === 1 && !s.checkpoint));
+        const guides = !s.compare && s.guide;
+        $('#areaMarkers').hidden = !guides || s.areas.length < 2;
+        if (!guides || (!s.area && !s.gesture)) return;
+        const scale = Math.max(1, photo.getBoundingClientRect().width) / s.w;
+        const unit = Math.max(0.5, 1 / scale);
+        if (!$('#areaMarkers').hidden) positionMarkers(s, scale);
+        display.save();
+        for (const area of s.areas) {
+          if (area === s.area && !s.gesture?.create) continue;
+          const { x, y, w, h } = area.bounds;
+          display.lineWidth = unit * 2.5;
+          display.strokeStyle = 'rgba(18, 39, 35, .72)';
+          display.strokeRect(x, y, w, h);
+          display.setLineDash([unit * 4, unit * 4]);
+          display.lineWidth = unit * 1.5;
+          display.strokeStyle = 'white';
+          display.strokeRect(x, y, w, h);
+          display.setLineDash([]);
+        }
+        display.restore();
+        const last = s.gesture || s.area.strokes.at(-1);
+        const single = last.tool === 'rect' &&
+          (s.gesture ? s.gesture.create : s.area.strokes.length === 1);
         if (single) {
           const { from, to } = last;
           display.save();
@@ -2573,9 +2922,46 @@ SOFTWARE.</pre>
         if (keyboard) $('#coordinates').textContent = pos.x + ', ' + pos.y + ' px';
       }
 
+      function markerAt(s, { x, y }) {
+        const markers = $('#areaMarkers');
+        if (markers.hidden) return;
+        const rect = photo.getBoundingClientRect();
+        const px = rect.left + rect.width * x / s.w;
+        const py = rect.top + rect.height * y / s.h;
+        let hit;
+        for (const [i, marker] of Array.from(markers.children).entries()) {
+          const b = marker.getBoundingClientRect();
+          if (px < b.left || px >= b.right || py < b.top || py >= b.bottom) continue;
+          hit = s.areas[i];
+          if (hit === s.area) break;
+        }
+        return hit;
+      }
+
+      // Sample the unfeathered mask at the tap, so a hole or the gap between
+      // two brush strokes can reveal a lower area even inside a bounding box.
+      function areaAt(s, { x, y }) {
+        let probe;
+        for (let i = s.areas.length - 1; i >= 0; i--) {
+          const area = s.areas[i];
+          const b = area.bounds;
+          if (x < b.x || x >= b.x + b.w || y < b.y || y >= b.y + b.h) continue;
+          if (area.strokes.length === 1 && area.strokes[0].tool === 'rect') return area;
+          probe ??= canvas(1, 1, true).getContext('2d');
+          probe.setTransform(1, 0, 0, 1, -x, -y);
+          probe.clearRect(x, y, 1, 1);
+          for (const op of area.strokes) stroke(probe, op);
+          if (probe.getImageData(0, 0, 1, 1).data[3]) return area;
+        }
+      }
+
       function begin(s, pos, pointer) {
         s.cursor = pos;
-        s.gesture = { tool: s.tool, from: pos, to: pos, width: brushWidth(s), points: [], pointer };
+        if (s.tool === 'erase' && !s.area) return;
+        const create = s.tool !== 'erase' && (!s.area || !s.extend);
+        s.gesture = { tool: s.tool, from: pos, to: pos, width: brushWidth(s), points: [], pointer, create };
+        // A tap must never hit a number that was hidden when the gesture began.
+        s.gesture.markersVisible = !$('#areaMarkers').hidden;
         s.compare = false;
         s.guide = true;
         AppToast.dismiss();
@@ -2604,10 +2990,17 @@ SOFTWARE.</pre>
         if (
           cancelled ||
           (op.tool === 'rect' && (op.from.x === op.to.x || op.from.y === op.to.y)) ||
-          (op.tool === 'erase' && !s.bounds)
+          (op.tool === 'erase' && !s.area)
         ) {
           // A draft temporarily used the soft-mask buffer. Rebuild it on cancellation.
-          if (s.feather) processMask(s);
+          if (s.area?.feather) processMask(s, s.area);
+          if (!cancelled && op.tool === 'rect' && op.from.x === op.to.x && op.from.y === op.to.y) {
+            const hit = (op.pointer !== null && op.markersVisible && markerAt(s, op.from)) || areaAt(s, op.from);
+            if (hit) {
+              selectMoment(s, hit);
+              return;
+            }
+          }
           sync(s);
           compose(s);
           return;
@@ -2635,7 +3028,14 @@ SOFTWARE.</pre>
       photo.addEventListener('pointerup', (event) => {
         const s = active;
         if (s?.gesture?.pointer !== event.pointerId) return;
-        extend(s, point(s, event));
+        const pos = point(s, event);
+        const op = s.gesture;
+        // A slight finger movement when tapping an area should not create a
+        // tiny new box. Keep the full precision of mouse, pen and keyboard.
+        if (event.pointerType === 'touch' && op.tool === 'rect' &&
+            Math.hypot(pos.x - op.from.x, pos.y - op.from.y) * photo.getBoundingClientRect().width / s.w < 4) {
+          op.to = op.from;
+        } else extend(s, pos);
         end(s, false);
       });
       for (const type of ['pointercancel', 'lostpointercapture']) {
@@ -2780,15 +3180,15 @@ SOFTWARE.</pre>
 
       function shift(s, dx, dy) {
         changed(s);
-        s.dx = clamp(dx, -s.limitX, s.limitX);
-        s.dy = clamp(dy, -s.limitY, s.limitY);
+        s.area.dx = clamp(dx, -s.limitX, s.limitX);
+        s.area.dy = clamp(dy, -s.limitY, s.limitY);
         sync(s);
         compose(s);
       }
       for (const button of all('[data-shift]')) {
         button.addEventListener('click', () => {
           const [dx, dy] = button.dataset.shift.split(',').map(Number);
-          shift(active, active.dx + dx, active.dy + dy);
+          shift(active, active.area.dx + dx, active.area.dy + dy);
         });
       }
       $('#resetShift').addEventListener('click', () => shift(active, 0, 0));
