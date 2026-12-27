@@ -1,0 +1,48 @@
+name: Verify native video in WebKit
+
+# The Windows WebKit runner can claim support for both codecs but reject the
+# actual files. Require the full import and PNG pixel checks on the built HTML.
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        required: true
+        type: string
+      stem:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: ${{ inputs.artifact }}
+          path: ${{ runner.temp }}/built
+      - name: Use the exact HTML files produced by the Windows build
+        env:
+          STEM: ${{ inputs.stem }}
+        run: |
+          mkdir -p dist
+          cp "$RUNNER_TEMP/built/$STEM.html" dist/index.html
+          cp "$RUNNER_TEMP/built/$STEM.self-extract.html" dist/index.self-extract.html
+      - name: Install WebKit and media dependencies
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          npx playwright install --with-deps webkit
+      - name: Require native MP4 and WebM decoding, editing and export
+        env:
+          BK_BROWSER: webkit
+          BK_REQUIRE_ALL_MEDIA: '1'
+        run: node tests/starter-behavior.browser.cjs

@@ -1,0 +1,3715 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f5f5f2">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Time Brush</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxNjYyNGYiLz4KICA8cGF0aCBkPSJNMjYgMTkgOSAzMWEzIDMgMCAwIDAgMCA1bDE3IDEyYTIuNSAyLjUgMCAwIDAgNC0yVjIxYTIuNSAyLjUgMCAwIDAtNC0yWiIgZmlsbD0iI2ZmZiIvPgogIDxwYXRoIGQ9Ik00OCAxOSAzMSAzMWEzIDMgMCAwIDAgMCA1bDE3IDEyYTIuNSAyLjUgMCAwIDAgNC0yVjIxYTIuNSAyLjUgMCAwIDAtNC0yWiIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMTY2MjRmIiBzdHJva2Utd2lkdGg9IjIuNSIvPgogIDxjaXJjbGUgY3g9IjQ5IiBjeT0iMTYiIHI9IjcuNSIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMTY2MjRmIiBzdHJva2Utd2lkdGg9IjMiLz4KPC9zdmc+Cg==">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f5f2;
+      --surface: #ffffff;
+      --surface-muted: #f0f0ed;
+      --surface-hover: #e9e9e5;
+      --text: #20211f;
+      --muted: #666963;
+      --line: #dadbd6;
+      --line-strong: #bfc1ba;
+      --accent: #16624f;
+      --accent-hover: #0e503f;
+      --accent-soft: #e1f0ea;
+      --danger: #b3261e;
+      --focus: #4d8bc7;
+      --shadow-sm: 0 1px 2px rgba(25, 28, 24, .08), 0 1px 6px rgba(25, 28, 24, .04);
+      --shadow-md: 0 12px 34px rgba(25, 28, 24, .10);
+      --radius: 12px;
+      --header-height: 66px;
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--bg); scroll-behavior: smooth; }
+    html:has(dialog[open]), body:has(dialog[open]) { overflow: hidden; }
+    body {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, textarea, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .app-header {
+      position: sticky;
+      z-index: 30;
+      top: 0;
+      min-height: var(--header-height);
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(16px) saturate(1.2);
+    }
+    .header-inner {
+      width: min(1180px, 100%);
+      min-height: var(--header-height);
+      margin: 0 auto;
+      padding: 10px clamp(14px, 2.8vw, 30px);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      display: block;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      border-radius: 11px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand-mark img { width: 100%; height: 100%; display: block; }
+    .brand-name {
+      min-width: 0;
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.35;
+      letter-spacing: .01em;
+      overflow-wrap: anywhere;
+      word-break: keep-all;
+      text-wrap: balance;
+    }
+    .header-actions { flex-shrink: 0; margin-left: auto; display: flex; align-items: center; gap: 16px; }
+    .header-actions button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .header-actions button:focus:not(:focus-visible) { outline: none; }
+    .button {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .button:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+    .button:active { transform: translateY(1px); }
+    .language-button {
+      padding: 5px 1px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .02em;
+      cursor: pointer;
+      transition: color .16s ease, opacity .16s ease;
+    }
+    .language-button:hover { color: var(--text); }
+    .language-button:active { opacity: .65; }
+    .icon-button {
+      display: inline-grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .icon-button:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+    .icon-button:active { transform: translateY(1px); }
+    .icon-button svg { width: 18px; height: 18px; display: block; }
+    .header-icon-button {
+      width: auto;
+      height: auto;
+      padding: 5px 1px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      transition: color .16s ease, opacity .16s ease;
+    }
+    .header-icon-button:hover { border-color: transparent; background: transparent; color: var(--text); }
+    .header-icon-button:active { transform: none; opacity: .65; }
+    .header-icon-button svg { width: 20px; height: 20px; }
+    .main {
+      flex: 1 0 auto;
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 22px clamp(14px, 2.8vw, 30px) 32px;
+    }
+    .page-intro {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 0 2px 18px;
+    }
+    .page-intro p { margin: 0; overflow-wrap: anywhere; max-width: 760px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex: 0 0 auto;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      color: var(--accent);
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .local-badge svg { width: 15px; height: 15px; display: block; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 14px; font-size: 13px; font-weight: 650; line-height: 1.4; }
+    .button svg { display: block; flex: 0 0 18px; width: 18px; height: 18px; }
+    .button span { min-width: 0; overflow-wrap: anywhere; }
+    .button:disabled { cursor: not-allowed; opacity: .5; transform: none; }
+    .button.secondary { color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 24%, var(--line)); }
+    .button.secondary:hover { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border-color: var(--accent); }
+    .button.quiet { color: var(--muted); border-color: transparent; background: transparent; }
+    .button.quiet:hover { color: var(--text); background: var(--surface-hover); }
+    .button.quiet.danger { color: var(--danger); }
+    .button.primary { border-color: var(--accent); color: white; background: var(--accent); }
+    .button.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+    .button.danger { color: var(--danger); }
+    .filename-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    .filename-control:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 20%, transparent); }
+    .filename-input { width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; border: 0; outline: 0; background: transparent; color: var(--text); }
+    .filename-extension { padding: 0 10px; color: var(--muted); font-size: 12px; user-select: none; }
+    .help-build-info summary, .dialog-close { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .help-build-info { margin-top: 22px; border-block: 1px solid var(--line); }
+    .help-build-info > summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+      padding: 10px 2px;
+      cursor: pointer;
+      list-style: none;
+      font-size: 14px;
+      font-weight: 650;
+    }
+    .help-build-info > summary::-webkit-details-marker { display: none; }
+    .help-build-info > summary:hover { color: var(--accent); }
+    .about-icon { width: 19px; height: 19px; flex: 0 0 auto; color: var(--accent); }
+    .about-chevron { width: 16px; height: 16px; flex: 0 0 auto; margin-left: auto; color: var(--muted); }
+    .help-build-info[open] .about-chevron { transform: rotate(180deg); }
+    .about-list { margin: 0; padding: 0 2px 10px; }
+    .about-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: baseline; gap: 8px 14px; padding: 11px 0; }
+    .about-row + .about-row, .license-details { border-top: 1px solid var(--line); }
+    .about-row dt { color: var(--muted); font-size: 12px; }
+    .about-row dd { margin: 0; overflow-wrap: anywhere; text-align: right; font-size: 13px; font-weight: 550; font-variant-numeric: tabular-nums; }
+    #buildVersion { font-weight: 700; color: var(--accent); }
+    #builtAt { font-size: 12px; }
+    .license-details > summary { min-height: 44px; padding: 12px 2px; color: var(--accent); cursor: pointer; font-size: 12px; font-weight: 600; }
+    .license-text { margin: 0 0 14px; padding: 0 2px; color: var(--muted); font-family: inherit; font-size: 12px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+    footer { width: min(1180px, 100%); margin: 0 auto; padding: 0 clamp(14px, 2.8vw, 30px) 32px; color: var(--muted); font-size: 12px; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+    .footer-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; overflow-wrap: anywhere; }
+    .footer-link:not([hidden]) { display: inline-flex; align-items: center; gap: 5px; color: inherit; text-decoration: none; }
+    .footer-link:hover { text-decoration: underline; }
+    .footer-link svg { width: 15px; height: 15px; }
+    /* Reusable toast / Undo component. Canonical source: components/toast.html */
+    .app-toast {
+      position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 60;
+      display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100vw - 36px));
+      padding: 10px 12px 10px 14px; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--surface); color: var(--text); box-shadow: var(--shadow-md); opacity: 0;
+      transform: translateY(12px); pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+    }
+    .app-toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .app-toast[data-tone="success"] { border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); }
+    .app-toast[data-tone="warning"] { border-color: #c58a24; }
+    .app-toast-message { min-width: 0; flex: 1 1 auto; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+    .app-toast-action { flex: 0 0 auto; min-height: 44px; padding: 5px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--accent); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .app-toast-action:hover { background: var(--surface-hover); }
+    .app-toast-action[hidden] { display: none; }
+    dialog {
+      width: min(640px, calc(100% - 28px));
+      max-height: min(760px, calc(100dvh - 28px));
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-md);
+    }
+    dialog::backdrop { background: rgba(15, 17, 14, .52); backdrop-filter: blur(4px); }
+    #helpDialog[open] {
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    }
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: 0 0 auto;
+      gap: 12px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .dialog-header h2 { margin: 0; font-size: 17px; }
+    .dialog-close {
+      display: grid; place-items: center; flex: 0 0 auto;
+      width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px;
+      background: transparent; color: var(--text); cursor: pointer;
+    }
+    .dialog-close:hover { color: var(--muted); }
+    .dialog-close svg { width: 18px; height: 18px; }
+    .dialog-body {
+      min-height: 0;
+      flex: 1 1 auto;
+      padding: 20px 20px calc(28px + env(safe-area-inset-bottom));
+      overflow: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    .dialog-body h3 {
+      margin: 25px 0 8px;
+      padding-top: 19px;
+      border-top: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+      font-size: 14px;
+    }
+    .dialog-body h3:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+    .dialog-body p, .dialog-body li { color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .dialog-body p { margin: 8px 0 0; }
+    .dialog-body ul, .dialog-body ol { margin: 8px 0 0; padding-left: 22px; }
+    .dialog-body li + li { margin-top: 7px; }
+
+    /* Reusable confirmation component. Canonical source: components/confirm-dialog.html */
+    .app-confirm-dialog { width: min(420px, calc(100% - 24px)); max-width: 100%; }
+    .app-confirm-dialog::backdrop { background: rgba(15, 17, 14, .48); backdrop-filter: blur(3px); }
+    .app-confirm-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 18px 13px;
+      border-bottom: 1px solid var(--line);
+    }
+    .app-confirm-title { margin: 0; font-size: 17px; letter-spacing: -.01em; }
+    .app-confirm-close {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .app-confirm-close:hover { opacity: .7; }
+    .app-confirm-close svg { width: 18px; height: 18px; }
+    .app-confirm-body { padding: 18px; }
+    .app-confirm-message {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+    .app-confirm-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .app-confirm-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 760;
+      cursor: pointer;
+    }
+    .app-confirm-button:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+    .app-confirm-button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+    .app-confirm-button.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+    .app-confirm-button.danger { border-color: var(--danger); background: var(--danger); color: #fff; }
+    .app-confirm-button:focus-visible, .app-confirm-close:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    code { padding: 1px 5px; border-radius: 5px; background: var(--surface-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    @media (max-width: 820px) {
+      .page-intro { align-items: stretch; flex-direction: column; gap: 0; }
+      .local-badge, body > footer { display: none; }
+    }
+    @media (max-height: 460px) {
+      .app-header { position: static; }
+    }
+    @media (max-width: 680px), (pointer: coarse) {
+      .header-actions { gap: 8px; }
+      .dialog-close { width: 44px; height: 44px; }
+      .dialog-header { padding: 9px 12px 9px 18px; }
+      .language-button { min-height: 44px; min-width: 44px; padding: 5px; }
+      .header-icon-button { width: 44px; height: 44px; padding: 0; }
+    }
+    @media (max-width: 520px) {
+      :root { --header-height: 58px; }
+      .header-inner { padding-block: 8px; }
+      .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
+      .brand-name { font-size: 15px; }
+      .header-inner { gap: 8px; }
+      .brand { gap: 8px; }
+      textarea, .filename-input { font-size: 16px; }
+      .main { padding-top: 18px; }
+      .page-intro { padding-bottom: 14px; }
+      .app-toast { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: none; }
+      #helpDialog {
+        width: calc(100% - 20px);
+        max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      }
+      #helpDialog .dialog-body {
+        padding: 18px 18px calc(24px + env(safe-area-inset-bottom));
+      }
+      .app-confirm-dialog {
+        width: 100%;
+        max-width: none;
+        margin: auto 0 0;
+        border-width: 1px 0 0;
+        border-radius: 22px 22px 0 0;
+      }
+      .app-confirm-dialog::backdrop { background: rgba(0, 0, 0, .42); backdrop-filter: blur(2px); }
+      .app-confirm-header { padding: 14px 18px 12px; }
+      .app-confirm-body { padding: 12px 18px calc(env(safe-area-inset-bottom) + 18px); }
+      .app-confirm-message { font-size: 14px; line-height: 1.75; }
+      .app-confirm-actions { grid-template-columns: 1fr; gap: 10px; margin-top: 16px; }
+      .app-confirm-button { min-height: 48px; font-size: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+
+    /* Time Brush. A single stage stays in place when the mobile control page changes. */
+    [hidden] { display: none !important; }
+    .main, .header-inner, footer { width: min(1200px, 100%); }
+    .main { padding-bottom: 0; padding-top: 16px; }
+    .page-intro { padding-bottom: 15px; }
+    footer { padding-bottom: 0; }
+    .editor {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(315px, 28vw, 348px);
+      gap: 18px;
+      align-items: start;
+      font-variant-numeric: tabular-nums;
+    }
+    .editor svg {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .editor button, .editor label, .editor summary { touch-action: manipulation; }
+    .editor .button { min-height: 44px; min-width: 44px; padding: 8px 12px; gap: 7px; }
+    .editor .button:disabled { opacity: .45; }
+    .panel {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .studio { padding: 0 16px 12px; scroll-margin-top: calc(var(--header-height) + 8px); }
+    .preview-toolbar, .source-label, .preview-actions, .section-heading, .guidance, .picker-info, .adjust {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .preview-toolbar { min-height: 56px; scroll-margin-top: calc(var(--header-height) + 8px); }
+    .source-label {
+      min-width: 0;
+      justify-content: flex-start;
+      gap: 8px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .source-label svg { color: var(--muted); }
+    #sourceName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .preview-actions { gap: 3px; flex: 0 0 auto; }
+    .preview-actions .button, .transport .button { padding: 7px; }
+    .preview-actions .toggle { font-size: 12px; gap: 6px; border: 0; color: var(--muted); }
+    .preview-actions .toggle[aria-pressed=true] { color: var(--accent); background: var(--accent-soft); }
+    .preview-actions .button:enabled:hover, .transport .button:enabled:hover { background: var(--surface-muted); color: var(--text); }
+    .divider { width: 1px; height: 18px; margin-inline: 6px; background: var(--line); }
+    .stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      border-radius: 10px;
+      background: #24312e;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .picture { position: relative; width: min(100%, calc(max(320px, 54dvh) * var(--ratio, 1))); min-width: 0; }
+    #photo {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      scroll-margin-top: calc(var(--header-height) + 8px);
+      height: auto;
+      touch-action: none;
+      cursor: crosshair;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #photo:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; }
+    #areaMarkers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    #areaMarkers span {
+      position: absolute; display: grid; place-items: center;
+      min-width: 23px; height: 23px; border: 1.5px solid var(--accent);
+      background: #fff; color: var(--accent); border-radius: 12px;
+      font-size: 12px; font-weight: 750; padding-inline: 3px;
+      box-shadow: 0 1px 4px #12272350;
+    }
+    #areaMarkers .current { color: white; border-color: white; background: var(--accent); z-index: 1; }
+    .cursor {
+      position: absolute;
+      transform: translate(-50%,-50%);
+      border: 1.5px solid white;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px #213833, inset 0 0 0 1px #213833;
+      pointer-events: none;
+    }
+    .cursor::before, .cursor::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 11px;
+      height: 1px;
+      transform: translate(-50%, -50%);
+      background: white;
+      box-shadow: 0 0 1px 1px #213833;
+    }
+    .cursor::after { transform: translate(-50%, -50%) rotate(90deg); }
+    .overlay {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: #162d28e6;
+      color: #fff;
+      pointer-events: none;
+      font-size: 12px;
+    }
+    .time { padding-top: 14px; }
+    .segments {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 3px;
+      min-width: 0;
+      margin: 0;
+      padding: 3px;
+      border: none;
+      border-radius: 12px;
+      background: var(--surface-muted);
+    }
+    .segments label { position: relative; min-width: 0; }
+    .segments input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+    .segments label > span {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      min-height: 44px;
+      height: 100%;
+      padding: 5px;
+      border-radius: 9px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .segments input:enabled:hover + span { color: var(--text); background: var(--surface-hover); }
+    .segments input:checked + span, .segments input:checked:hover + span {
+      background: white;
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+    .segments input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 1px; }
+    .segments input:disabled { cursor: not-allowed; }
+    .segments input:disabled + span { opacity: .52; }
+    .moments label > span { gap: 9px; }
+    .moments .value { font-size: 16px; font-weight: 700; }
+    .moments input:checked + span, .moments input:checked:hover + span { color: white; background: var(--accent); }
+    .moments.multiple {
+      display: flex;
+      flex-wrap: wrap;
+      max-height: 97px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scroll-padding: 4px;
+    }
+    .moments.multiple label { flex: 1 0 132px; }
+    .moments.multiple .value { font-size: 14px; white-space: nowrap; }
+    .area-name { white-space: nowrap; }
+    .section-heading:has(.area-picker:not([hidden])) { margin-bottom: 16px; }
+    .area-picker {
+      min-width: 0;
+      max-width: calc(100% - 50px);
+      height: 44px;
+      padding: 0 8px;
+      margin: -8px 0;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--accent);
+      background: var(--surface);
+      font: inherit;
+      font-weight: 650;
+      font-size: 13px;
+    }
+    .tools { container-type: inline-size; }
+    /* On short landscape phones keep even a minute-based time readable.
+       The remove button retains its accessible name and 44 px target. */
+    @container (max-width: 298px) {
+      .area-picker { padding-inline: 3px; }
+      .area-picker:not([hidden]) + #clear span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+    }
+    .add-strokes { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; cursor: pointer; }
+    .add-strokes input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+    .add-strokes:has(:disabled) { opacity: .55; cursor: default; }
+    .add-strokes + .range-setting { padding-top: 0; }
+    .transport { display: flex; align-items: center; gap: 4px; margin: 1px -5px; }
+    .editor input[type=range] {
+      display: block;
+      min-width: 0;
+      width: 100%;
+      height: 44px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+    .film { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; }
+    .frame {
+      display: grid;
+      align-content: end;
+      justify-items: center;
+      gap: 3px;
+      background: transparent;
+      padding: 0;
+      border: none;
+      min-width: 0;
+      min-height: 44px;
+      border-radius: 6px;
+      font-weight: 550;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .frame canvas {
+      width: 100%;
+      aspect-ratio: 8 / 5;
+      background: var(--surface-muted);
+      border-radius: 6px;
+      display: block;
+    }
+    .frame:is(:hover, [aria-pressed=true]) { color: var(--accent); font-weight: 700; }
+    .frame:is(:hover, [aria-pressed=true]) canvas { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .guidance { min-height: 44px; margin-top: 6px; color: var(--muted); font-size: 12px; }
+    .demo-actions { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 6px; }
+    .demo-actions:has(#quick[hidden]) { display: none; }
+    #quickCat { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+    .demo-actions:has(#quickCat:not([hidden])) #quick { border-color: transparent; font-size: 12px; padding-inline: 5px; }
+    .demo-actions:has(#quickCat:not([hidden])) #quick svg { display: none; }
+    .controls { min-width: 0; display: grid; gap: 14px; }
+    .picker { padding: 14px; }
+    .drop {
+      display: grid;
+      gap: 9px;
+      justify-items: center;
+      padding: 13px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 11px;
+      background: #f8f9f7;
+    }
+    .drop [data-drop-hint] { display: flex; gap: 7px; align-items: center; font-size: 12px; color: var(--muted); }
+    .drop [data-drop-hint] svg { color: var(--accent); }
+    .drop[data-dragging] { border-color: var(--accent); background: var(--accent-soft); }
+    #choose { color: var(--accent); min-width: 155px; }
+    #files, .files-help { display: none; }
+    .picker-info { padding: 10px 2px 0; font-size: 12px; color: var(--muted); }
+    .picker-info:has(#sample:not([hidden])) { padding: 0; margin: 4px 0 -8px; }
+    #sourceInfo { overflow-wrap: anywhere; }
+    .picker-info .button { flex-shrink: 0; color: var(--accent); font-size: 12px; padding-inline: 5px; }
+    .tools, .export { padding: 16px 18px; }
+    .section-heading { margin-bottom: 12px; }
+    .section-heading h2 { margin: 0; font-size: 15px; line-height: 1.45; }
+    .section-heading .button { margin: -9px -6px -9px 0; padding-inline: 6px; font-size: 12px; font-weight: 550; }
+    .modes label > span { font-size: 12px; gap: 5px; }
+    .range-setting { display: grid; grid-template-columns: 1fr auto; align-items: center; padding-top: 13px; font-size: 13px; }
+    .range-setting output { color: var(--muted); font-size: 12px; }
+    .range-setting input { grid-column: 1 / -1; }
+    .range-setting + .range-setting { padding-top: 1px; }
+    .range-setting:has(input:disabled) { opacity: .5; }
+    .range-setting input:disabled { cursor: default; }
+    #alignment { margin: 4px 0 -9px; border-top: 1px solid var(--line); }
+    #alignment summary {
+      display: flex; align-items: center; min-height: 44px; gap: 8px;
+      font-size: 13px; font-weight: 600; cursor: pointer; list-style: none;
+    }
+    #alignment summary::-webkit-details-marker { display: none; }
+    #alignment[open] summary svg:last-child { transform: rotate(180deg); }
+    #offset { margin-left: auto; font-size: 12px; font-weight: 450; color: var(--muted); }
+    .nudges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-block: 8px; }
+    .adjust .button { font-size: 12px; }
+    #dimensions { color: var(--muted); font-size: 12px; }
+    .export-field { display: grid; gap: 5px; min-width: 0; }
+    .export-label { color: var(--muted); font-size: 12px; font-weight: 500; }
+    .filename-input { min-height: 44px; font-size: 14px; }
+    #save { width: 100%; min-height: 48px; font-size: 14px; margin-top: 14px; }
+    .export-hint { display: block; color: var(--muted); text-align: center; font-size: 12px; margin-top: 8px; }
+    .status-panel {
+      display: grid; gap: 14px; min-height: 310px; padding: 20px;
+      justify-items: center; align-content: center; text-align: center;
+    }
+    .status-panel > svg { width: 36px; height: 36px; color: var(--accent); }
+    .status-panel > span { max-width: 100%; font-size: 13px; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+    .status-panel { grid-template-columns: minmax(0,1fr); }
+    #openProgress { accent-color: var(--accent); }
+    .app-mobile-bottom-bar { display: none; }
+    .mobile-source { display: none; }
+    .studio:has(#photo:focus-visible) #keys {
+      display: block; position: static; width: auto; height: auto; margin-top: 8px;
+      line-height: 1.6; font-size: 12px; color: var(--muted);
+    }
+    @media (max-width: 1020px) {
+      .editor { gap: 12px; grid-template-columns: minmax(0,1fr) 294px; }
+      .studio { padding-inline: 10px; }
+      .frame { font-size: 10px; }
+      .film { gap: 4px; }
+      .tools, .export { padding-inline: 12px; }
+      .modes label > span { gap: 4px; }
+      .modes svg { width: 16px; height: 16px; }
+      .preview-actions { gap: 0; }
+      .source-label svg { display: none; }
+      .moments label > span { gap: 6px; }
+    }
+    @media (max-width: 820px), (pointer: coarse) {
+      .drop [data-drop-hint], [data-drop-hint] { display: none; }
+      .files-help { display: inline; }
+      #files { display: inline-flex; }
+      .drop { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 0; border: 0; gap: 6px; background: transparent; }
+      .drop .button { padding-inline: 4px; width: 100%; font-size: 12px; }
+      #choose { min-width: 0; background: var(--accent-soft); border-color: transparent; }
+      .filename-input { font-size: 16px; }
+    }
+    @media (max-width: 820px) {
+      html:has(#pages:not([hidden])) { scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+      body:has(#pages:not([hidden])) { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+      .header-inner { padding-inline: 14px; }
+      .main { max-width: 650px; padding: 10px 12px 12px; }
+      .page-intro { padding-bottom: 9px; }
+      .page-intro p { font-size: 12px; }
+      .editor { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+      .controls { display: contents; }
+      .picker { order: -1; padding: 0; background: transparent; border: 0; box-shadow: none; }
+      /* Reserve the reset button's height before the first edit. Moving the
+         photo on touchend can deliver the following click to the toolbar. */
+      .picker-info, .picker-info:has(#sample:not([hidden])) { min-height: 44px; margin: 0 -2px -6px 3px; padding: 0; }
+      .mobile-source { display: block; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+      #sourceInfo { display: none; }
+      .drop { gap: 8px; }
+      .drop .button { font-size: 13px; }
+      .studio { padding: 0 10px 10px; border-radius: 14px; }
+      .preview-toolbar { min-height: 48px; }
+      .preview-actions { width: 100%; justify-content: flex-start; }
+      .preview-actions .divider { margin-right: auto; background: transparent; width: 0; margin-left: 0; }
+      .preview-actions .toggle { padding: 5px 9px; font-size: 12px; gap: 5px; }
+      .source-label { display: none; }
+      .picture { width: min(100%, calc(max(165px, 38dvh) * var(--ratio, 1))); }
+      .time { padding-top: 10px; }
+      .moments label > span { font-size: 12px; gap: 5px; }
+      .moments .value { font-size: 14px; }
+      .transport { margin-block: 0; }
+      .film { grid-template-columns: repeat(9, minmax(60px, 1fr)); overflow-x: auto; overscroll-behavior-inline: contain; padding: 4px; margin: -4px; gap: 6px; }
+      .film .frame { font-size: 11px; }
+      .guidance { min-height: 0; margin-top: 8px; }
+      .guidance { flex-direction: column; align-items: stretch; gap: 6px; }
+      .demo-actions .button { flex: 1 1 auto; }
+      .demo-actions:has(#quickCat:not([hidden])) .button { padding-inline: 5px; font-size: 12px; }
+      .area-picker { font-size: 16px; }
+      .editor:not([data-page=time]) #time, .editor:not([data-page=tools]) #tools,
+      .editor:not([data-page=export]) #export { display: none; }
+      .tools, .export { padding: 14px; }
+      .range-setting { display: flex; gap: 10px; min-height: 48px; padding-top: 0; }
+      .range-setting label { flex: 0 0 auto; min-width: 78px; font-size: 12px; }
+      .range-setting output { order: 1; text-align: right; min-width: 43px; }
+      .app-mobile-bottom-bar {
+        position: fixed;
+        z-index: 60;
+        inset: auto 0 0;
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 4px;
+        padding: 6px max(10px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+        background: rgba(255, 255, 255, .96);
+        border-top: 1px solid var(--line);
+        box-shadow: 0 -5px 16px rgba(20,22,20,.04);
+        backdrop-filter: blur(18px) saturate(1.35);
+      }
+      .app-mobile-bottom-bar button {
+        display: grid; place-items: center; align-content: center; gap: 3px;
+        min-height: 52px; padding: 4px; border: 0; border-radius: 10px;
+        background: transparent; color: var(--muted); cursor: pointer;
+        font-size: 11px; font-weight: 650;
+      }
+      .app-mobile-bottom-bar button[aria-current] { color: var(--accent); background: var(--accent-soft); }
+      .app-mobile-bottom-bar button:disabled { opacity: .45; cursor: default; }
+      .app-mobile-bottom-bar svg { width: 20px; height: 20px; }
+      .app-toast { bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 70; }
+    }
+    @media (max-width: 510px) {
+      .main { padding: 8px; }
+      .editor { gap: 8px; }
+      .moments label > span > svg { display: none; }
+      .page-intro { padding: 0 4px 8px; }
+      .page-intro p { line-height: 1.55; }
+      .moments label > span { flex-wrap: wrap; column-gap: 5px; row-gap: 0; }
+      .moments .value { white-space: nowrap; }
+    }
+    @media (max-width: 650px), (max-width: 820px) and (max-height: 460px) {
+      .moments.multiple label { flex-basis: min(94px, 31%); }
+      .moments.multiple label > span { flex-direction: column; gap: 1px; line-height: 1.3; padding: 4px 1px; }
+      .moments.multiple label > span > svg { display: none; }
+      .moments.multiple .value { font-size: 13px; }
+    }
+    @media (max-width: 370px) {
+      .studio { padding-inline: 7px; }
+      .preview-actions .toggle { padding: 5px; font-size: 11px; gap: 4px; }
+      .moments label > span { flex-direction: column; gap: 1px; line-height: 1.3; }
+      .modes label > span { font-size: 11px; }
+      .tools, .export { padding-inline: 10px; }
+      .range-setting { gap: 5px; }
+      .modes label > span { flex-direction: column; }
+    }
+    @media (max-width: 820px) and (max-height: 735px) {
+      .page-intro, .guidance:has(#quick:not([hidden])) #hint { display: none; }
+      .time { display: flex; flex-direction: column; }
+      .guidance:has(#quick:not([hidden])) { order: -1; margin: 0 0 7px; }
+    }
+    @media (max-height: 460px) {
+      .app-confirm-dialog { overflow: auto; max-height: calc(100dvh - 8px); }
+      .app-confirm-header { position: sticky; top: 0; background: var(--surface); }
+      .app-confirm-actions { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .page-intro { display: none; }
+      .app-mobile-bottom-bar { padding-block: 3px calc(3px + env(safe-area-inset-bottom)); }
+      .app-mobile-bottom-bar button { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    }
+    /* Short landscape phones put the active controls beside the image. */
+    @media (min-width: 540px) and (max-width: 820px) and (max-height: 460px) {
+      :root { --header-height: 50px; }
+      .header-inner { padding-block: 3px; }
+      .main { max-width: none; padding: 6px 10px; }
+      .editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, 42%); align-items: start; gap: 6px 10px; }
+      .picker { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+      .drop { flex: 1 0 290px; }
+      .picker-info, .picker-info:has(#sample:not([hidden])) { min-width: 0; margin: 0; }
+      .studio { display: contents; }
+      .preview-toolbar { grid-area: 2 / 1; min-height: 44px; }
+      .preview-actions .toggle { padding-inline: 5px; font-size: 11px; }
+      .stage { grid-area: 3 / 1; align-self: start; }
+      .picture { width: min(100%, calc(max(115px, 100dvh - 214px) * var(--ratio, 1))); }
+      .studio:has(#photo:focus-visible) #keys { grid-area: 4 / 1; }
+      .app-mobile-page { grid-area: 2 / 2 / 5 / 3; min-width: 0; }
+      .time { padding: 0; }
+      .moments label > span { flex-direction: column; gap: 0; padding: 3px 1px; }
+      .moments label > span > svg { display: none; }
+      .guidance:has(#quick:not([hidden])) { margin-bottom: 3px; }
+      .tools, .export { padding: 12px 9px; }
+      .modes label > span { flex-direction: column; font-size: 11px; }
+      .editor:has(#studio[hidden]) .status-panel { grid-column: 1 / -1; min-height: 0; }
+    }
+
+    /* Browser Kitty header controls. Keep the touch targets on both layouts. */
+    [data-bk-actions] {
+      --bk-control-color: #666963;
+      --bk-control-hover: #20211f;
+      justify-content: flex-end;
+      align-items: center;
+      column-gap: 16px;
+    }
+    [data-bk-actions] > button[data-bk-action] {
+      box-sizing: border-box;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      flex: 0 0 44px;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      box-shadow: none;
+      color: var(--bk-control-color);
+      font: 750 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: normal;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    [data-bk-actions] > [data-bk-action="help"] svg {
+      display: block;
+      width: 20px;
+      height: 20px;
+    }
+    [data-bk-actions] > button[data-bk-action]:hover {
+      color: var(--bk-control-hover);
+      background: transparent;
+      box-shadow: none;
+    }
+    [data-bk-actions] > button[data-bk-action]:active { transform: none; opacity: .65; }
+    [data-bk-actions] > button[data-bk-action]:focus:not(:focus-visible) { outline: none; }
+    [data-bk-actions] > button[data-bk-action]:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -3px;
+    }
+    @media (max-width: 680px), (pointer: coarse) {
+      [data-bk-actions] { column-gap: 8px; }
+    }
+
+    /* Browser Kitty • application information, offline in this file */
+    [data-bk-footer],[data-bk-about]{--bk-rule:var(--line,#d8e0dc);--bk-accent:var(--accent,#096652);--bk-sub:var(--muted,#52635f)}
+    html[lang^="en"] [data-bk-ja],html:not([lang^="en"]) [data-bk-en]{display:none!important}
+    [data-bk-footer]{display:block;margin:14px auto 0;padding-top:0;color:var(--bk-sub);background:transparent;border:0;font-size:12px;font-weight:400;line-height:1.55;text-align:left}
+    [data-bk-footer] .footer-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:auto;padding:5px 0 6px;border-top:1px solid var(--bk-rule)}
+    [data-bk-footer] .footer-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+    [data-bk-footer] a.footer-link{display:inline-flex;align-items:center;gap:8px;min-height:36px;color:inherit;font-weight:500;text-decoration:none}
+    [data-bk-footer] .footer-link svg{width:16px;height:16px}
+    [data-bk-footer] a:hover,[data-bk-about] a:hover{text-decoration:underline}
+    [data-bk-panel="help"] [data-bk-about]{display:block;min-width:0;max-width:100%;margin:24px 0 0;padding:0;border:0;border-block:1px solid var(--bk-rule);border-radius:0;background:transparent;overflow-wrap:anywhere;text-align:left;line-height:1.6;font-size:14px}
+    [data-bk-about] summary,[data-bk-about] button[data-bk-copy]{min-height:44px;padding:8px 0;box-sizing:border-box;color:var(--bk-accent);cursor:pointer;font-size:13px;font-weight:600;line-height:1.6}
+    [data-bk-about]>summary{display:flex;align-items:center;gap:8px;min-height:48px;font-size:14px;list-style:none}
+    [data-bk-about]>summary::-webkit-details-marker{display:none}
+    [data-bk-about]>summary .about-icon{flex:none;width:20px;height:20px}
+    [data-bk-about]>summary .about-chevron{flex:none;width:18px;height:18px;margin-left:auto}
+    [data-bk-about][open]>summary .about-chevron{transform:rotate(180deg)}
+    [data-bk-about] details{padding:0;margin:0;border:0;border-top:1px solid var(--bk-rule);border-radius:0;background:transparent}
+    [data-bk-about] .bk-rights details{margin-left:8px}
+    [data-bk-about] .about-list{margin:0;padding:0}
+    [data-bk-about] .about-row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 8px;padding:8px 0;border:0;border-top:1px solid var(--bk-rule)}
+    [data-bk-about] .about-row dt{font-size:12px;color:var(--bk-sub);font-weight:400}
+    [data-bk-about] .about-row dd{min-width:0;margin:0 0 0 auto;text-align:right;font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
+    [data-bk-about] .bk-credit,[data-bk-about] .bk-source{font-size:12px;line-height:1.65;color:var(--bk-sub);margin:8px 0;overflow-wrap:anywhere}
+    [data-bk-about] .bk-source a{display:block;color:var(--bk-accent);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;word-break:break-word}
+    [data-bk-about] pre,[data-bk-about] pre.license-text{display:block;max-width:100%;max-height:none;margin:0 0 16px;padding:0;overflow:visible;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;font:inherit;font-size:13px;line-height:1.65;color:inherit;background:transparent;text-align:left}
+    [data-bk-about] .bk-actions{padding:0 0 8px}
+    [data-bk-about] button[data-bk-copy]{display:inline-flex;align-items:center;gap:8px;margin:0;background:none;box-shadow:none;border:0;text-align:left;width:auto}
+    [data-bk-about] [role=status]{display:block;color:var(--bk-sub);font-size:13px}
+    [data-bk-about] [data-bk-select]{box-sizing:border-box;width:100%;font-size:14px;line-height:1.5;resize:vertical;padding:8px}
+    [data-bk-about] [hidden],[data-bk-footer] [hidden]{display:none!important}
+    [data-bk-about] :focus-visible,[data-bk-footer] a:focus-visible{outline:2px solid var(--bk-accent);outline-offset:-2px}
+    @media(max-width:820px){[data-bk-footer]{display:none!important}}
+    [data-bk-panel="help"] .dialog-body,[data-bk-panel="help"] .help-body{flex:1 1 auto;min-height:0;overscroll-behavior:contain}
+    [data-bk-panel="help"] [data-bk-about] pre{tab-size:2}
+    @media(max-width:820px){.local-badge,.local-processing-badge,.app-overview .privacy-chip,#localBadge,[data-i18n=localBadge]{display:none!important}}
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <img id="appBrandIcon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxNjYyNGYiLz4KICA8cGF0aCBkPSJNMjYgMTkgOSAzMWEzIDMgMCAwIDAgMCA1bDE3IDEyYTIuNSAyLjUgMCAwIDAgNC0yVjIxYTIuNSAyLjUgMCAwIDAtNC0yWiIgZmlsbD0iI2ZmZiIvPgogIDxwYXRoIGQ9Ik00OCAxOSAzMSAzMWEzIDMgMCAwIDAgMCA1bDE3IDEyYTIuNSAyLjUgMCAwIDAgNC0yVjIxYTIuNSAyLjUgMCAwIDAtNC0yWiIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMTY2MjRmIiBzdHJva2Utd2lkdGg9IjIuNSIvPgogIDxjaXJjbGUgY3g9IjQ5IiBjeT0iMTYiIHI9IjcuNSIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMTY2MjRmIiBzdHJva2Utd2lkdGg9IjMiLz4KPC9zdmc+Cg==" alt="">
+        </div>
+        <h1 class="brand-name" id="brandName"></h1>
+      </div>
+      <div class="header-actions" data-bk-actions>
+        <button class="language-button" id="languageButton" type="button" title="英語に切り替え" aria-label="英語に切り替え" data-bk-action="language">EN</button>
+        <button class="icon-button header-icon-button" id="helpButton" type="button" aria-haspopup="dialog" aria-controls="helpDialog" data-i18n-title="helpTitle" data-i18n-aria-label="helpTitle" title="使い方と注意事項" aria-label="使い方と注意事項" data-bk-action="help">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.35 2.35 0 1 1 3.72 1.9c-.92.67-1.52 1.12-1.52 2.1"/><path d="M12 17h.01"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="page-intro">
+      <p id="description"></p>
+      <div class="local-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.8 8 7 10 4.2-2 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-5"/></svg>
+        <span data-i18n="localBadge">完全ローカル処理</span>
+      </div>
+    </div>
+
+    <!-- APP:BEGIN -->
+    <div class="editor" id="editor" data-phase="empty" data-page="time">
+      <div class="studio panel" id="studio" hidden>
+        <div class="preview-toolbar">
+          <div class="source-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/></svg><span id="sourceName" dir="auto"></span></div>
+          <div class="preview-actions">
+            <button type="button" id="undo" class="button quiet" data-i18n-title="undo" data-i18n-aria-label="undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-6 6 6 6M3 11h11a7 7 0 0 1 7 7v1"/></svg></button>
+            <button type="button" id="redo" class="button quiet" data-i18n-title="redo" data-i18n-aria-label="redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 6 6-6 6m6-6H10a7 7 0 0 0-7 7v1"/></svg></button>
+            <span class="divider" aria-hidden="true"></span>
+            <button type="button" class="button toggle" id="guide" aria-pressed="true" data-i18n-title="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="3 3"/><path d="m8.5 12 2.5 2.5 5-5"/></svg><span data-i18n="guide"></span></button>
+            <button type="button" class="button toggle" id="compare" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 5H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4M16 5h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4"/><path d="m3 15 4-4 1 1m8 2 1-1 4 4"/></svg><span data-i18n="compare"></span></button>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <div class="picture">
+            <canvas id="photo" width="1" height="1" role="application" tabindex="0" data-i18n-aria-label="photo" aria-describedby="keys"></canvas>
+            <div id="areaMarkers" aria-hidden="true" hidden></div>
+            <div class="cursor" id="cursor" aria-hidden="true" hidden></div>
+          </div>
+          <span class="overlay" id="original" data-i18n="original" hidden></span>
+          <span class="overlay" id="seeking" data-i18n="seeking" role="status" hidden></span>
+        </div>
+        <span class="sr-only" id="keys" data-i18n="keys"></span>
+        <span class="sr-only" id="coordinates" aria-live="polite"></span>
+        <section class="time app-mobile-page" id="time" data-i18n-aria-label="time">
+          <fieldset class="segments moments" id="moments">
+            <legend class="sr-only" data-i18n="target"></legend>
+            <label>
+              <input type="radio" name="moment" value="base" id="baseTime">
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="m3 16 5-5 4 4 2-2 7 6"/><circle cx="15.5" cy="9" r="1.2"/></svg><span data-i18n="whole"></span><span id="baseValue" class="value"></span></span>
+            </label>
+            <label class="area-moment">
+              <input type="radio" name="moment" value="patch" id="patchTime">
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="3 3"/><path d="m8.5 12 2.5 2.5 5-5"/></svg><span class="area-name"></span><span id="patchValue" class="value"></span></span>
+            </label>
+          </fieldset>
+          <div class="transport">
+            <button type="button" id="back" class="button quiet" data-i18n-aria-label="back" data-i18n-title="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M18 5 9 12l9 7z"/></svg></button>
+            <input id="seek" type="range" min="0" max="500" step="1" value="250" data-i18n-aria-label="seek">
+            <button type="button" id="forward" class="button quiet" data-i18n-aria-label="forward" data-i18n-title="forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M6 5l9 7-9 7z"/></svg></button>
+          </div>
+          <div class="film" id="film" role="group" data-i18n-aria-label="candidates"></div>
+          <div class="guidance">
+            <span id="hint"></span>
+            <div class="demo-actions">
+              <button class="button secondary" type="button" id="quick" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 2 12l10 7zm10 0-10 7 10 7z" fill="currentColor" stroke-width="1.3"/></svg><span id="quickLabel"></span></button>
+              <button class="button secondary" type="button" id="quickCat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="turnCat"></span></button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="panel status-panel" id="progress" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/></svg>
+        <strong id="openStatus" role="status"></strong>
+        <span id="pendingName" dir="auto"></span>
+        <progress id="openProgress" data-i18n-aria-label="loading"></progress>
+        <button class="button" id="cancel" type="button" data-i18n="cancel"></button>
+        <button class="button secondary" id="retry" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.5 10a8.5 8.5 0 1 1 1.3 7"/></svg><span data-i18n="retry"></span></button>
+      </div>
+
+      <div class="controls">
+        <!-- Adapted from components/file-picker.html. Both inputs use the same decoder. -->
+        <div class="picker panel" data-file-picker>
+          <div class="drop" id="drop" data-drop>
+            <div data-drop-hint><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-i18n="dropHint"></span></div>
+            <button class="button" type="button" id="choose" data-pick><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2M3 18l3-7h16l-3 8H3z"/></svg><span data-i18n="choose"></span></button>
+            <button class="button" type="button" id="files" data-fallback data-i18n="files"></button>
+            <input id="videoFile" type="file" accept="video/*" data-input hidden>
+            <input id="anyFile" type="file" data-unrestricted hidden>
+          </div>
+          <div class="picker-info">
+            <span class="mobile-source" id="mobileSource" dir="auto"></span>
+            <span id="sourceInfo"></span>
+            <button type="button" class="button quiet" id="sample" data-i18n="sample" hidden></button>
+          </div>
+        </div>
+
+        <section class="tools panel app-mobile-page" id="tools" aria-labelledby="toolsTitle" hidden>
+          <div class="section-heading">
+            <h2 id="toolsTitle" data-i18n="toolsTitle"></h2>
+            <select class="area-picker" id="areaPicker" data-i18n-aria-label="editArea" hidden></select>
+            <button class="button quiet danger" id="clear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16m-11 0V3h6v3m3 0-.8 13.5a1.5 1.5 0 0 1-1.5 1.5H8.3a1.5 1.5 0 0 1-1.5-1.5L6 6m4 4v7m4-7v7"/></svg><span data-i18n="clear"></span></button>
+          </div>
+          <fieldset class="segments modes">
+            <legend class="sr-only" data-i18n="mode"></legend>
+            <label><input type="radio" name="tool" value="rect" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke-dasharray="3 3"/></svg><span data-i18n="rect"></span></span></label>
+            <label><input type="radio" name="tool" value="brush"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12 18 3a2 2 0 0 1 3 3l-9 8M11 13c-3-3-6 0-6 3 0 2-1 3-3 4 8 2 13-3 9-7Z"/></svg><span data-i18n="brush"></span></span></label>
+            <label><input type="radio" name="tool" value="erase"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 13 10-10q1-1 2 0l6 6q1 1 0 2l-10 10H8l-5-5q-1-1.5 0-3Zm4-4 8 8m-5 4h11"/></svg><span data-i18n="erase"></span></span></label>
+          </fieldset>
+          <label class="add-strokes"><input type="checkbox" id="extendArea"><span data-i18n="extendArea"></span></label>
+          <div class="range-setting" id="sizeSetting">
+            <label for="size" data-i18n="size"></label><output for="size" id="sizeValue"></output>
+            <input id="size" type="range" min="1" max="35" step="1" value="9">
+          </div>
+          <div class="range-setting">
+            <label for="softness" data-i18n="softness"></label><output for="softness" id="softnessValue"></output>
+            <input id="softness" type="range" min="0" max="30" step="1" value="5">
+          </div>
+          <details id="alignment">
+            <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/></svg><span data-i18n="alignment"></span><span id="offset"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="adjust">
+              <button type="button" id="align" class="button secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M2 12h4m12 0h4M12 18v4"/></svg><span data-i18n="auto"></span></button>
+              <button type="button" id="resetShift" class="button quiet" data-i18n="resetShift"></button>
+            </div>
+            <div class="nudges">
+              <button class="button" type="button" data-shift="-1,0" data-i18n-aria-label="left" data-i18n-title="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button>
+              <button class="button" type="button" data-shift="0,-1" data-i18n-aria-label="up" data-i18n-title="up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></button>
+              <button class="button" type="button" data-shift="0,1" data-i18n-aria-label="down" data-i18n-title="down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18m-7-7 7 7 7-7"/></svg></button>
+              <button class="button" type="button" data-shift="1,0" data-i18n-aria-label="right" data-i18n-title="right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
+            </div>
+          </details>
+        </section>
+
+        <section class="export panel app-mobile-page" id="export" aria-labelledby="saveTitle" hidden>
+          <div class="section-heading">
+            <h2 id="saveTitle" data-i18n="saveTitle"></h2>
+            <span id="dimensions"></span>
+          </div>
+          <label class="export-field">
+            <span class="export-label" data-i18n="outputFilename"></span>
+            <span class="filename-control">
+              <input type="text" class="filename-input" id="outputFilename" maxlength="240" dir="auto" autocomplete="off" spellcheck="false" aria-describedby="extension">
+              <span class="filename-extension" id="extension">.png</span>
+            </span>
+          </label>
+          <button class="button primary" type="button" id="save" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span data-i18n="save"></span></button>
+          <span class="export-hint" data-i18n="exportHint"></span>
+        </section>
+      </div>
+      <nav class="app-mobile-bottom-bar" id="pages" data-i18n-aria-label="workflow" hidden>
+        <button type="button" data-mobile-page-target="time" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i18n="time"></span></button>
+        <button type="button" data-mobile-page-target="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12 18 3a2 2 0 0 1 3 3l-9 8M11 13c-3-3-6 0-6 3 0 2-1 3-3 4 8 2 13-3 9-7Z"/></svg><span data-i18n="tools"></span></button>
+        <button type="button" data-mobile-page-target="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span data-i18n="export"></span></button>
+      </nav>
+    </div>
+    <!-- APP:END -->
+  </main>
+
+  <footer data-bk-footer>
+    <div class="footer-inner">
+      <div class="footer-meta"><span id="footerVersion"></span><span aria-hidden="true">·</span><span><span data-bk-ja>アプリ本体</span><span data-bk-en>App license</span> <span id="footerLicense"></span></span></div>
+      <a class="footer-link" id="footerRepo" target="_blank" rel="noopener noreferrer" hidden>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </footer>
+  <div class="app-toast" id="appToast" role="status" aria-live="polite" aria-atomic="true" data-tone="default">
+    <span class="app-toast-message" id="appToastMessage"></span>
+    <button class="app-toast-action" id="appToastAction" type="button" hidden></button>
+  </div>
+
+  <!-- Reusable confirmation component. Keep in sync with components/confirm-dialog.html. -->
+  <dialog class="app-confirm-dialog" id="appConfirmDialog" aria-labelledby="appConfirmTitle" aria-describedby="appConfirmMessage">
+    <div class="app-confirm-header">
+      <h2 class="app-confirm-title" id="appConfirmTitle">確認</h2>
+      <button class="app-confirm-close" id="appConfirmClose" type="button" data-i18n-aria-label="close" aria-label="閉じる">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="app-confirm-body">
+      <p class="app-confirm-message" id="appConfirmMessage"></p>
+      <div class="app-confirm-actions">
+        <button class="app-confirm-button" id="appConfirmCancel" type="button">キャンセル</button>
+        <button class="app-confirm-button primary" id="appConfirmOk" type="button">実行する</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="helpTitle" data-bk-panel="help">
+    <div class="dialog-header">
+      <h2 id="helpTitle" data-i18n="helpTitle">使い方と注意事項</h2>
+      <button class="dialog-close" id="closeHelpButton" type="button" data-i18n-title="close" data-i18n-aria-label="close" title="閉じる" aria-label="閉じる">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <!-- APP:HELP:BEGIN -->
+      <h3 data-i18n="helpBasicsTitle"></h3>
+      <ol>
+        <li><span data-i18n="helpOpen"></span> <span data-drop-hint data-i18n="helpDrop"></span><span class="files-help" data-i18n="helpFiles"></span></li>
+        <li data-i18n="helpBase"></li>
+        <li data-i18n="helpMask"></li>
+        <li data-i18n="helpTime"></li>
+        <li data-i18n="helpAreas"></li>
+        <li data-i18n="helpSave"></li>
+      </ol>
+      <h3 data-i18n="helpEditing"></h3>
+      <p data-i18n="helpGuide"></p>
+      <p data-i18n="helpAlignment"></p>
+      <h3 data-i18n="keyboard"></h3>
+      <p data-i18n="keys"></p>
+      <p data-i18n="shortcuts"></p>
+      <h3 data-i18n="helpNotesTitle"></h3>
+      <ul>
+        <li data-i18n="helpFormats"></li>
+        <li data-i18n="helpNotes"></li>
+        <li data-i18n="helpLost"></li>
+      </ul>
+      <h3 data-i18n="helpPrivacyTitle"></h3>
+      <p data-i18n="helpPrivacyBody"></p>
+      <!-- APP:HELP:END -->
+      <details data-bk-about class="help-build-info">
+        <summary>
+          <svg class="about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".8" fill="currentColor" stroke="none"/></svg>
+          <span data-i18n="buildInfo">アプリ情報</span>
+          <svg class="about-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <dl class="about-list">
+          <div class="about-row"><dt data-i18n="appVersion">バージョン</dt><dd id="buildVersion"></dd></div>
+          <div class="about-row"><dt data-i18n="appLicense">本体ライセンス</dt><dd id="appLicense"></dd></div>
+          <div class="about-row"><dt data-i18n="builtAt">生成日時</dt><dd id="builtAt"></dd></div>
+        </dl>
+        <details data-bk-license class="license-details">
+          <summary data-i18n="licenseTextTitle">ライセンス全文</summary>
+          <pre class="license-text" id="appLicenseText">MIT License
+
+Copyright (c) 2026 ttomohisa
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+        </details>
+        <details class="license-details" id="thirdParty" hidden>
+          <summary data-i18n="thirdPartyTitle">使用ライブラリ・ライセンス</summary>
+          <pre class="license-text" id="thirdPartyText"></pre>
+        </details>
+        <div data-bk-info data-name="Time Brush" data-version="1.0.0" data-built="2026-12-27 06:08 UTC" data-revision="" data-variant="">
+          <p class="bk-credit">Copyright (c) 2026 ttomohisa</p>
+          <div class="bk-source"><span data-bk-ja>ソースコード</span><span data-bk-en>Source code</span><a data-bk-source href="https://github.com/ttomohisa/htmlapps-time-brush" rel="noopener noreferrer" target="_blank">https://github.com/ttomohisa/htmlapps-time-brush</a></div>
+          <div class="bk-actions">
+            <button type="button" data-bk-copy>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>
+              <span data-bk-ja>バージョン情報をコピー</span><span data-bk-en>Copy version info</span>
+            </button>
+            <span role="status" aria-live="polite"></span>
+            <textarea data-bk-select hidden readonly rows="4" aria-label="Version info"></textarea>
+          </div>
+        </div>
+      </details>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Time Brush","nameJa":"そこだけ巻き戻し","slug":"time-brush","version":"1.0.0","description":"Pick a still from your video, then choose a different moment for each area you mark.","descriptionJa":"動画から好きな一瞬を切り出し、囲んだ場所ごとに別の時刻の映像を重ねられます。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-time-brush"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":25,"selfExtractWarningMb":12}}};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-27T06:08:35.4433377Z","repositoryUrl":"https://github.com/ttomohisa/htmlapps-time-brush","licenseText":"MIT License\n\nCopyright (c) 2026 ttomohisa\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.","thirdPartyNotices":"","app":{"name":"Time Brush","slug":"time-brush","version":"1.0.0"},"dependencies":[]};
+      // Asset payloads are Base64 exactly once. The JSON bundle itself is embedded directly.
+      const assetBundle = {"schemaVersion":2,"dependencies":{}};
+      const blobUrls = new Set();
+      const assetByteCache = new Map();
+
+      function decodeBase64Bytes(base64) {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+        return bytes;
+      }
+
+      function getAsset(dependencyId, assetKey) {
+        const asset = assetBundle.dependencies?.[dependencyId]?.assets?.[assetKey];
+        if (!asset) throw new Error(`Embedded asset not found: ${dependencyId}/${assetKey}`);
+        return asset;
+      }
+
+      async function inflateAsset(asset) {
+        const stored = decodeBase64Bytes(asset.base64);
+        if (!asset.compression || asset.compression === 'none') return stored;
+        if (asset.compression !== 'gzip') throw new Error(`Unsupported embedded asset compression: ${asset.compression}`);
+        if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot expand gzip-compressed embedded assets.');
+        const stream = new Blob([stored]).stream().pipeThrough(new DecompressionStream('gzip'));
+        const expanded = new Uint8Array(await new Response(stream).arrayBuffer());
+        if (Number.isFinite(asset.originalBytes) && expanded.byteLength !== asset.originalBytes) {
+          throw new Error(`Embedded gzip asset size mismatch: expected ${asset.originalBytes}, got ${expanded.byteLength}`);
+        }
+        return expanded;
+      }
+
+      window.StandaloneAssets = Object.freeze({
+        manifest: BUILD_MANIFEST,
+        list() {
+          return Object.entries(assetBundle.dependencies || {}).flatMap(([dependencyId, dependency]) =>
+            Object.keys(dependency.assets || {}).map(assetKey => `${dependencyId}/${assetKey}`));
+        },
+        has(dependencyId, assetKey) {
+          return Boolean(assetBundle.dependencies?.[dependencyId]?.assets?.[assetKey]);
+        },
+        bytes(dependencyId, assetKey) {
+          const asset = getAsset(dependencyId, assetKey);
+          if (asset.compression && asset.compression !== 'none') {
+            throw new Error(`Embedded asset ${dependencyId}/${assetKey} is gzip-compressed; use await StandaloneAssets.bytesAsync().`);
+          }
+          return decodeBase64Bytes(asset.base64);
+        },
+        async bytesAsync(dependencyId, assetKey) {
+          const cacheKey = `${dependencyId}/${assetKey}`;
+          if (!assetByteCache.has(cacheKey)) assetByteCache.set(cacheKey, inflateAsset(getAsset(dependencyId, assetKey)));
+          return new Uint8Array(await assetByteCache.get(cacheKey));
+        },
+        text(dependencyId, assetKey) {
+          return new TextDecoder().decode(this.bytes(dependencyId, assetKey));
+        },
+        async textAsync(dependencyId, assetKey) {
+          return new TextDecoder().decode(await this.bytesAsync(dependencyId, assetKey));
+        },
+        blobUrl(dependencyId, assetKey) {
+          const asset = getAsset(dependencyId, assetKey);
+          const url = URL.createObjectURL(new Blob([this.bytes(dependencyId, assetKey)], { type: asset.mime || 'application/octet-stream' }));
+          blobUrls.add(url);
+          return url;
+        },
+        async blobUrlAsync(dependencyId, assetKey) {
+          const asset = getAsset(dependencyId, assetKey);
+          const url = URL.createObjectURL(new Blob([await this.bytesAsync(dependencyId, assetKey)], { type: asset.mime || 'application/octet-stream' }));
+          blobUrls.add(url);
+          return url;
+        },
+        async loadClassicScript(dependencyId, assetKey, globalName = '') {
+          const sourceUrl = await this.blobUrlAsync(dependencyId, assetKey);
+          try {
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = sourceUrl;
+              script.onload = resolve;
+              script.onerror = () => reject(new Error(`Failed to load embedded script: ${dependencyId}/${assetKey}`));
+              document.head.append(script);
+            });
+            return globalName ? window[globalName] : true;
+          } finally {
+            URL.revokeObjectURL(sourceUrl);
+            blobUrls.delete(sourceUrl);
+          }
+        },
+        async importModule(dependencyId, assetKey) {
+          const sourceUrl = await this.blobUrlAsync(dependencyId, assetKey);
+          try {
+            return await import(sourceUrl);
+          } finally {
+            URL.revokeObjectURL(sourceUrl);
+            blobUrls.delete(sourceUrl);
+          }
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        blobUrls.forEach(url => URL.revokeObjectURL(url));
+        blobUrls.clear();
+      });
+
+      const translations = {
+        "ja": {
+          "undo": "元に戻す",
+          "redo": "やり直す",
+          "guide": "範囲を表示",
+          "compare": "元と比較",
+          "original": "元の写真",
+          "photo": "写真の上で範囲を指定",
+          "seeking": "映像を更新中…",
+          "time": "時間",
+          "tools": "範囲",
+          "export": "保存",
+          "workflow": "編集メニュー",
+          "target": "時刻を変える場所",
+          "whole": "写真全体",
+          "patch": "選択部分",
+          "area": "範囲 {n}",
+          "editArea": "編集する範囲",
+          "extendArea": "この範囲に描き足す",
+          "turnCat": "猫の向きも変える",
+          "hintMulti": "番号を選んで、その範囲だけ時刻を変えられます。",
+          "removeArea": "この範囲を削除",
+          "areaRemoved": "範囲 {n} を削除しました",
+          "helpAreas": "重なった場所では、後から作った範囲が上になります。「四角」で写真上の番号や範囲内をタップして選ぶこともできます。消しゴム、削除、ぼかし、位置合わせは選んだ範囲だけに効きます。",
+          "sec": "秒",
+          "back": "0.05秒戻す",
+          "forward": "0.05秒進める",
+          "seek": "時刻を選択",
+          "candidates": "別の時刻の候補",
+          "hintBase": "残したい瞬間を選び、写真の上で差し替える場所を囲みます。",
+          "hintSwitch": "写真全体の時刻を調整中です。各範囲の時刻は変わりません。",
+          "hintPatch": "別の場所を囲むと、新しい範囲として時刻を選べます。",
+          "hintQuick": "猫の表情はそのままに、バスの後ろの景色を見てみましょう。",
+          "hintDone": "バスを消したまま、猫だけ別の時刻に変えられます。",
+          "removeBus": "バスを消してみる",
+          "restoreBus": "バスを戻す",
+          "sampleName": "サンプル動画 · 湖畔の猫",
+          "sample": "サンプルに戻る",
+          "resetSample": "サンプルをリセット",
+          "dropHint": "ここに動画をドラッグ＆ドロップ",
+          "choose": "動画を開く",
+          "files": "ファイルから選択",
+          "tip": "カメラを固定して撮った短い動画がおすすめです。",
+          "loading": "動画を読み込んでいます…",
+          "retry": "再試行",
+          "empty": "ファイルが空です。動画を選び直してください。",
+          "tooLarge": "2 GiB以下の動画を選んでください。",
+          "badVideo": "動画を読み込めません。このブラウザーで再生できるMP4やWebMなどを選んでください。",
+          "badSize": "映像が大きすぎます。長辺8,192 px以内、約3,355万画素以内の動画を選んでください。",
+          "badDuration": "長さを確認できません。0.01秒以上、1時間以内の動画を選んでください。",
+          "timedOut": "読み込みがタイムアウトしました。再試行するか、短い動画を選んでください。",
+          "seekFailed": "映像を取得できないため、直前の時刻に戻しました。別の時刻をお試しください。",
+          "toolsTitle": "範囲を選ぶ",
+          "mode": "選択ツール",
+          "rect": "四角",
+          "brush": "ブラシ",
+          "erase": "消しゴム",
+          "clear": "範囲を消去",
+          "cleared": "選択範囲を消去しました",
+          "undone": "元に戻しました",
+          "size": "ブラシの太さ",
+          "softness": "境界のぼかし",
+          "alignment": "位置合わせ",
+          "auto": "自動で合わせる",
+          "resetShift": "ずれをリセット",
+          "left": "左へ1ピクセル",
+          "right": "右へ1ピクセル",
+          "up": "上へ1ピクセル",
+          "down": "下へ1ピクセル",
+          "noMatch": "位置のずれを判定できません。矢印で調整してください。",
+          "aligned": "位置を合わせました",
+          "saveTitle": "写真を保存",
+          "outputFilename": "ファイル名",
+          "save": "PNGで保存",
+          "exportHint": "番号や枠は保存されません。",
+          "downloaded": "ダウンロードを開始しました",
+          "downloadFailed": "PNGを作成または保存できませんでした。もう一度お試しください。",
+          "confirmTitle": "編集を破棄しますか？",
+          "discard": "動画を切り替えると、現在の編集内容は失われます。必要な写真は先に保存してください。",
+          "confirmAction": "破棄して切り替える",
+          "cancel": "キャンセル",
+          "close": "閉じる",
+          "localBadge": "完全ローカル処理",
+          "helpTitle": "使い方と注意事項",
+          "helpBasicsTitle": "動画から写真を作る",
+          "helpOpen": "サンプルで「バスを消してみる」を押すか、「動画を開く」で手元の動画を1本選びます。",
+          "helpDrop": "動画を点線の枠にドロップしても開けます。",
+          "helpFiles": "動画が見つからないときは「ファイルから選択」をお試しください。",
+          "helpBase": "「写真全体」で残したい瞬間を選びます。候補の画像、スライダー、左右のボタンで時刻を変えられます。",
+          "helpMask": "「四角」で囲むか「ブラシ」で塗るたびに、別の番号の範囲ができます。「この範囲に描き足す」をオンにすると、同じ番号のまま追加できます。スマホでは「範囲」でツールを選びます。",
+          "helpTime": "写真の下で範囲の番号を選び、その場所の候補やスライダーで時刻を決めます。スマホでは「時間」を開きます。「写真全体」を変えても、各範囲の時刻はそのままです。",
+          "helpSave": "「元と比較」で確認し、ファイル名を決めて「PNGで保存」を押します。スマホでは「保存」を開きます。長辺最大1,920 pxの合成写真を保存します。",
+          "helpEditing": "自然につなぐコツ",
+          "helpGuide": "「範囲を表示」で枠を隠し、「境界のぼかし」でつなぎ目を調整します。ブラシの太さは写真の短辺に対する割合です。選択枠や比較表示は出力に含まれません。",
+          "helpAlignment": "軽い手ブレには「位置合わせ」を開きます。範囲の外側を使ってずれを推定するか、矢印で1 pxずつ動かします。回転やズーム、大きな動きには対応しません。",
+          "keyboard": "キーボード操作",
+          "keys": "写真にフォーカスし、矢印キーでカーソルを動かします。Shiftで大きく移動し、Enterまたはスペースで選択を開始し、もう一度押して確定します。Escで操作を取り消せます。",
+          "shortcuts": "Ctrlまたは⌘とZで範囲の編集を元に戻し、Shiftを加えるとやり直せます。",
+          "helpNotesTitle": "対応形式と注意事項",
+          "helpFormats": "ブラウザーが再生・頭出しできるMP4、WebM、MOVなど。2 GiB・1時間・長辺8,192 px・約3,355万画素まで。対応するコーデックは端末によって異なります。細かな時刻の違いは同じコマになる場合があります。",
+          "helpNotes": "動画のどの時刻にも写っていない背景は復元できません。カメラを固定し、背景が見えるまで数秒撮影すると自然に仕上がります。",
+          "helpLost": "動画の切り替え、再読み込み、タブを閉じる操作で編集内容は失われます。保存先はブラウザーで確認してください。",
+          "helpPrivacyTitle": "プライバシー",
+          "helpPrivacyBody": "動画や編集内容を外部に送信しません。処理はすべてこの端末内で行い、保存できる場合は表示言語だけをブラウザーに記録します。",
+          "buildInfo": "アプリ情報",
+          "appVersion": "バージョン",
+          "appLicense": "本体ライセンス",
+          "builtAt": "生成日時",
+          "licenseTextTitle": "ライセンス全文",
+          "thirdPartyTitle": "使用ライブラリ・ライセンス"
+        },
+        "en": {
+          "undo": "Undo",
+          "redo": "Redo",
+          "guide": "Guides",
+          "compare": "Compare",
+          "original": "Original",
+          "photo": "Select an area on the photo",
+          "seeking": "Updating frame…",
+          "time": "Time",
+          "tools": "Select",
+          "export": "Save",
+          "workflow": "Editing controls",
+          "target": "Area to retime",
+          "whole": "Whole photo",
+          "patch": "Selection",
+          "area": "Area {n}",
+          "editArea": "Area to edit",
+          "extendArea": "Add to this area",
+          "turnCat": "Turn the cat’s head",
+          "hintMulti": "Choose an area number to change just its time.",
+          "removeArea": "Remove area",
+          "areaRemoved": "Area {n} removed",
+          "helpAreas": "Newer areas appear on top where they overlap. You can also tap an area or its number on the photo with Box to select it. Erasing, removal, feathering and alignment affect only the selected area.",
+          "sec": "s",
+          "back": "Back 0.05 seconds",
+          "forward": "Forward 0.05 seconds",
+          "seek": "Choose a time",
+          "candidates": "Frame suggestions",
+          "hintBase": "Choose a moment to keep, then drag over the area to replace.",
+          "hintSwitch": "Changing the whole photo keeps each area at its own time.",
+          "hintPatch": "Draw another area to choose a different time for it.",
+          "hintQuick": "Keep the cat looking at you and reveal the view behind the bus.",
+          "hintDone": "Keep the bus out of view and change just the cat’s pose.",
+          "removeBus": "Remove the bus",
+          "restoreBus": "Bring back the bus",
+          "sampleName": "Sample clip · Lakeside cat",
+          "sample": "Use sample",
+          "resetSample": "Reset sample",
+          "dropHint": "Drop a video here",
+          "choose": "Open video",
+          "files": "Choose from files",
+          "tip": "Try a short clip filmed with a steady camera.",
+          "loading": "Opening video…",
+          "retry": "Try again",
+          "empty": "This file is empty. Choose a video with content.",
+          "tooLarge": "Choose a video up to 2 GiB.",
+          "badVideo": "Cannot read this video. Choose an MP4, WebM or another video this browser can play.",
+          "badSize": "Video resolution is too high. Choose a clip up to 8,192 px per side and 33,554,432 pixels.",
+          "badDuration": "Choose a video with a known duration from 0.01 seconds to 1 hour.",
+          "timedOut": "Reading timed out. Try again or choose a shorter clip.",
+          "seekFailed": "That frame was unavailable. Restored the last frame. Try another time.",
+          "toolsTitle": "Select an area",
+          "mode": "Selection tool",
+          "rect": "Box",
+          "brush": "Brush",
+          "erase": "Eraser",
+          "clear": "Clear",
+          "cleared": "Selection cleared",
+          "undone": "Undone",
+          "size": "Brush size",
+          "softness": "Feather",
+          "alignment": "Alignment",
+          "auto": "Auto-align",
+          "resetShift": "Reset",
+          "left": "Move left 1 pixel",
+          "right": "Move right 1 pixel",
+          "up": "Move up 1 pixel",
+          "down": "Move down 1 pixel",
+          "noMatch": "No reliable shift found. Use the arrows to adjust.",
+          "aligned": "Alignment applied",
+          "saveTitle": "Save photo",
+          "outputFilename": "Filename",
+          "save": "Download PNG",
+          "exportHint": "Numbers and guides are excluded.",
+          "downloaded": "Download started",
+          "downloadFailed": "Could not create or download the PNG. Try again.",
+          "confirmTitle": "Discard your edits?",
+          "discard": "Switching clips will discard this edit. Save any photo you want to keep first.",
+          "confirmAction": "Discard and switch",
+          "cancel": "Cancel",
+          "close": "Close",
+          "localBadge": "Fully local processing",
+          "helpTitle": "How to use & notes",
+          "helpBasicsTitle": "Make a photo from a video",
+          "helpOpen": "Try Remove the bus in the sample, or use Open video to select one clip.",
+          "helpDrop": "You can also drop a video in the dashed area.",
+          "helpFiles": "If a video is missing, try Choose from files.",
+          "helpBase": "Choose Whole photo and find a moment to keep using the thumbnails, slider or step buttons.",
+          "helpMask": "Each Box or Brush stroke creates a numbered area. Turn on Add to this area to extend the current one. On phones, open Select to find these tools.",
+          "helpTime": "Choose an area number below the photo and use its close-ups or the slider to pick a time. On phones, open Time. Changing Whole photo keeps the times of all areas.",
+          "helpSave": "Use Compare, edit the filename and select Download PNG. On phones, open Save. The result is a composite still up to 1,920 px on the long edge.",
+          "helpEditing": "Blending the frames",
+          "helpGuide": "Toggle Selection guides and adjust Feather to blend the edges. Brush size is a percentage of the shorter side. Guides and the original comparison are never exported.",
+          "helpAlignment": "For slight camera shake, open Alignment. Estimate the shift using detail outside the selection or move the inserted frame one pixel at a time. Rotation, zoom and large movements are unsupported.",
+          "keyboard": "Keyboard controls",
+          "keys": "Focus the photo and move with the arrow keys. Hold Shift for larger steps. Press Enter or Space to start, move and press again to finish. Escape cancels the gesture.",
+          "shortcuts": "Use Ctrl or Command with Z to undo a selection change. Add Shift to redo.",
+          "helpNotesTitle": "Formats and limitations",
+          "helpFormats": "Use a video the browser can decode and seek, such as MP4, WebM or MOV. Maximum 2 GiB, 1 hour, 8,192 px per side and 33,554,432 pixels. Codec support varies by device. Nearby times may show the same frame.",
+          "helpNotes": "A hidden background must be visible at another moment. Keep the camera still and film a few extra seconds after the view clears.",
+          "helpLost": "Changing the clip, reloading or closing this tab discards your edits. Check your browser for the saved file.",
+          "helpPrivacyTitle": "Privacy",
+          "helpPrivacyBody": "Video and edits stay on this device. All processing happens locally. Only the language preference is stored when possible.",
+          "buildInfo": "About this app",
+          "appVersion": "Version",
+          "appLicense": "App license",
+          "builtAt": "Built at",
+          "licenseTextTitle": "Full license text",
+          "thirdPartyTitle": "Third-party libraries and licenses"
+        }
+      };
+
+      const storageKeys = {
+        language: `${APP_CONFIG.slug}:language`
+      };
+      const $ = selector => document.querySelector(selector);
+      const storedLanguage = readStorage(storageKeys.language);
+      let language = ['ja','en'].includes(storedLanguage) ? storedLanguage : detectLanguage();
+
+      // Reusable Promise-based confirmation API. Canonical source: components/confirm-dialog.html.
+      const AppConfirm = (() => {
+        const dialog = $('#appConfirmDialog');
+        const title = $('#appConfirmTitle');
+        const message = $('#appConfirmMessage');
+        const closeButton = $('#appConfirmClose');
+        const cancelButton = $('#appConfirmCancel');
+        const okButton = $('#appConfirmOk');
+        let resolver = null;
+        let restoreFocus = null;
+
+        function finish(result) {
+          if (!dialog.open) return;
+          const currentResolver = resolver;
+          resolver = null;
+          dialog.close();
+          if (restoreFocus instanceof HTMLElement && restoreFocus.isConnected) restoreFocus.focus({ preventScroll: true });
+          restoreFocus = null;
+          if (currentResolver) currentResolver(result);
+        }
+
+        function ask({ title: heading, message: body, confirmLabel, cancelLabel, tone = 'default' } = {}) {
+          if (dialog.open) finish(false);
+          title.textContent = heading || translate('confirmTitle');
+          message.textContent = body || '';
+          cancelButton.textContent = cancelLabel || translate('cancel');
+          okButton.textContent = confirmLabel || translate('confirmAction');
+          okButton.classList.toggle('danger', tone === 'danger');
+          okButton.classList.toggle('primary', tone !== 'danger');
+          restoreFocus = document.activeElement;
+          return new Promise(resolve => {
+            resolver = resolve;
+            dialog.showModal();
+            requestAnimationFrame(() => cancelButton.focus({ preventScroll: true }));
+          });
+        }
+
+        closeButton.addEventListener('click', () => finish(false));
+        cancelButton.addEventListener('click', () => finish(false));
+        okButton.addEventListener('click', () => finish(true));
+        dialog.addEventListener('cancel', event => { event.preventDefault(); finish(false); });
+        dialog.addEventListener('click', event => {
+          const rect = dialog.getBoundingClientRect();
+          const outside = event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+          if (outside) finish(false);
+        });
+
+        return Object.freeze({ ask });
+      })();
+      window.AppConfirm = AppConfirm;
+
+      function readStorage(key) {
+        try { return localStorage.getItem(key); } catch { return null; }
+      }
+      function writeStorage(key, value) {
+        try { localStorage.setItem(key, value); return true; } catch { return false; }
+      }
+      function detectLanguage() {
+        if (APP_CONFIG.defaultLanguage === 'ja' || APP_CONFIG.defaultLanguage === 'en') return APP_CONFIG.defaultLanguage;
+        return (navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'en';
+      }
+      function translate(key) { return translations[language]?.[key] ?? translations.en[key] ?? key; }
+
+      // Reusable toast / Undo API. Canonical source: components/toast.html.
+      const AppToast = (() => {
+        const root = $('#appToast');
+        const message = $('#appToastMessage');
+        const action = $('#appToastAction');
+        let timer = 0;
+        let actionHandler = null;
+        function dismiss() {
+          clearTimeout(timer);
+          timer = 0;
+          root.classList.remove('show');
+          action.hidden = true;
+          action.textContent = '';
+          actionHandler = null;
+        }
+        function show({ message: text = '', actionLabel = '', onAction = null, duration = 3200, tone = 'default' } = {}) {
+          clearTimeout(timer);
+          message.textContent = String(text);
+          root.dataset.tone = tone;
+          actionHandler = typeof onAction === 'function' ? onAction : null;
+          action.textContent = actionLabel || '';
+          action.hidden = !actionHandler || !actionLabel;
+          root.classList.add('show');
+          if (duration > 0) timer = window.setTimeout(dismiss, duration);
+          return Object.freeze({ dismiss });
+        }
+        action.addEventListener('click', () => {
+          const handler = actionHandler;
+          dismiss();
+          if (handler) handler();
+        });
+        return Object.freeze({ show, dismiss });
+      })();
+      window.AppToast = AppToast;
+      function showToast(message, options = {}) { AppToast.show({ message, ...options }); }
+      function applyLanguage() {
+        document.documentElement.lang = language;
+        document.querySelectorAll('[data-i18n]').forEach(element => { element.textContent = translate(element.dataset.i18n); });
+        document.querySelectorAll('[data-i18n-title]').forEach(element => { element.title = translate(element.dataset.i18nTitle); });
+        document.querySelectorAll('[data-i18n-aria-label]').forEach(element => { element.setAttribute('aria-label', translate(element.dataset.i18nAriaLabel)); });
+        $('#languageButton').textContent = language === 'ja' ? 'EN' : 'JA';
+        $('#languageButton').setAttribute('aria-label', language === 'ja' ? '英語に切り替え' : 'Switch to Japanese');
+        $('#languageButton').title = $('#languageButton').getAttribute('aria-label');
+        document.title = language === 'ja' ? APP_CONFIG.nameJa : APP_CONFIG.name;
+        $('#brandName').textContent = document.title;
+        $('#description').textContent = language === 'ja' ? APP_CONFIG.descriptionJa : APP_CONFIG.description;
+        document.dispatchEvent(new CustomEvent('app:languagechange', { detail: language }));
+      }
+
+      $('#languageButton').addEventListener('click', () => {
+        language = language === 'ja' ? 'en' : 'ja';
+        writeStorage(storageKeys.language, language);
+        applyLanguage();
+      });
+      const helpDialog = $('#helpDialog');
+      $('#helpButton').addEventListener('click', () => {
+        helpDialog.querySelectorAll('.help-build-info[open], .help-build-info details[open]').forEach(item => { item.open = false; });
+        helpDialog.showModal();
+        helpDialog.querySelector('.dialog-body').scrollTop = 0;
+      });
+      $('#closeHelpButton').addEventListener('click', () => helpDialog.close());
+      helpDialog.addEventListener('click', event => {
+        // Keyboard clicks on a summary can have (0, 0) coordinates.
+        if (event.target !== helpDialog) return;
+        const rect = helpDialog.getBoundingClientRect();
+        const outside = event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+        if (outside) helpDialog.close();
+      });
+      const licenseName = BUILD_MANIFEST.licenseText.split(/\r?\n/, 1)[0];
+      $('#footerVersion').textContent = `v${APP_CONFIG.version}`;
+      $('#footerLicense').textContent = licenseName;
+      if (BUILD_MANIFEST.repositoryUrl) {
+        $('#footerRepo').href = BUILD_MANIFEST.repositoryUrl;
+        $('#footerRepo').hidden = false;
+      }
+      $('#buildVersion').textContent = APP_CONFIG.version;
+      $('#appLicense').textContent = licenseName;
+      $('#appLicenseText').textContent = BUILD_MANIFEST.licenseText;
+      // The builder emits ISO 8601 UTC with seven fractional digits; avoid locale-dependent parsing.
+      $('#builtAt').textContent = BUILD_MANIFEST.generatedAtUtc.slice(0, 16).replace('T', ' ') + ' UTC';
+      if (BUILD_MANIFEST.dependencies.length) {
+        const packages = BUILD_MANIFEST.dependencies.map(dep => [dep.package, dep.version, dep.license].filter(Boolean).join(' '));
+        $('#thirdPartyText').textContent = [packages.join('\n'), BUILD_MANIFEST.thirdPartyNotices].filter(Boolean).join('\n\n');
+        $('#thirdParty').hidden = false;
+      }
+      applyLanguage();
+
+      // APP:SCRIPT:BEGIN
+      // The source generation guards media events. A revision within it guards PNG exports.
+      // One decoder services foreground frames before the lower-priority thumbnail queue.
+      const editor = $('#editor');
+      const photo = $('#photo');
+      const display = photo.getContext('2d', { alpha: false });
+      const filename = $('#outputFilename');
+      const all = (selector) => [...document.querySelectorAll(selector)];
+      const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+      const MAX_EDGE = 1920;
+      const FRAME_COUNT = 9;
+      const HISTORY_LIMIT = 50;
+      const downloadUrls = new Set();
+      let generation = 0;
+      let active = null;
+      const current = (s) => s && s.generation === generation && !s.controller.signal.aborted;
+      const ready = (s) => current(s) && s.phase === 'result';
+      const toast = (key, options) => showToast(translate(key), options);
+      const warn = (key) => toast(key, { tone: 'warning', duration: 5500 });
+
+      function canvas(width, height, read = false) {
+        const node = document.createElement('canvas');
+        node.width = width;
+        node.height = height;
+        if (!node.getContext('2d', { willReadFrequently: read })) throw new Error('canvas');
+        return node;
+      }
+
+      function phase(s, value) {
+        s.phase = value;
+        editor.dataset.phase = value;
+      }
+
+      function changed(s, markDirty = true) {
+        s.revision++;
+        if (markDirty) s.dirty = true;
+        s.compare = false;
+        AppToast.dismiss();
+      }
+
+      function switchPage(page) {
+        editor.dataset.page = page;
+        for (const button of all('[data-mobile-page-target]')) {
+          if (button.dataset.mobilePageTarget === page) button.setAttribute('aria-current', 'page');
+          else button.removeAttribute('aria-current');
+        }
+      }
+      function revealPhoto() {
+        // After using controls below the picture on a small screen, a browser
+        // can leave its upper edge (including area numbers) behind the header.
+        if (!$('#pages').getClientRects().length) return;
+        if ($('#stage').getBoundingClientRect().top < $('.app-header').getBoundingClientRect().bottom) {
+          $('.preview-toolbar').scrollIntoView({ block: 'start', behavior: 'instant' });
+        }
+      }
+      for (const button of all('[data-mobile-page-target]')) {
+        button.addEventListener('click', () => {
+          switchPage(button.dataset.mobilePageTarget);
+          revealPhoto();
+        });
+      }
+
+      function timeText(cs, unit = true) {
+        const seconds = ((cs % 6000) / 100).toFixed(2);
+        if (cs >= 6000) return Math.floor(cs / 6000) + ':' + seconds.padStart(5, '0');
+        return seconds + (unit ? ' ' + translate('sec') : '');
+      }
+
+      const momentTime = (s) => (s.mode && s.area ? s.area.time : s.baseTime);
+      const areaText = (area) => translate('area').replace('{n}', area.id);
+
+      // Keep the target in view within a long list. The list can reflow after
+      // device rotation, or be hidden when a user picks an area on the tools tab.
+      function revealMoment() {
+        const moments = $('#moments');
+        const selected = moments.querySelector('input:checked');
+        if (!selected || moments.scrollHeight <= moments.clientHeight) return;
+        const list = moments.getBoundingClientRect();
+        const rect = selected.getBoundingClientRect();
+        if (rect.top < list.top) moments.scrollTop += rect.top - list.top - 3;
+        else if (rect.bottom > list.bottom) moments.scrollTop += rect.bottom - list.bottom + 3;
+      }
+      new ResizeObserver(revealMoment).observe($('#moments'));
+
+      // Reuse the radios while scrubbing so focus and keyboard navigation survive.
+      function syncAreas(s) {
+        const moments = $('#moments');
+        const picker = $('#areaPicker');
+        const multiple = s.areas.length > 1;
+        moments.classList.toggle('multiple', multiple);
+        $('#toolsTitle').classList.toggle('sr-only', multiple);
+        picker.hidden = !multiple;
+        picker.disabled = Boolean(s.gesture);
+        $('#clear').title = $('#clear span').textContent = translate(multiple ? 'removeArea' : 'clear');
+        $('#extendArea').disabled = !s.area || s.tool === 'erase' || Boolean(s.gesture);
+        $('#extendArea').checked = s.extend;
+        const markers = $('#areaMarkers');
+        while (markers.childElementCount > s.areas.length) markers.lastChild.remove();
+        const labels = all('.area-moment');
+        const count = Math.max(1, s.areas.length);
+        while (labels.length > count) labels.pop().remove();
+        while (picker.options.length > s.areas.length) picker.remove(picker.options.length - 1);
+        while (labels.length < count) {
+          const label = labels[0].cloneNode(true);
+          label.querySelector('input').removeAttribute('id');
+          label.querySelector('.value').removeAttribute('id');
+          labels.push(label);
+          moments.append(label);
+        }
+        for (const [i, label] of labels.entries()) {
+          const area = s.areas[i];
+          const input = label.querySelector('input');
+          input.disabled = !area || Boolean(s.gesture);
+          input.dataset.areaId = area ? area.id : '';
+          input.value = area ? String(area.id) : 'patch';
+          input.checked = Boolean(s.mode && area && area === s.area);
+          label.querySelector('.area-name').textContent = area ? areaText(area) : translate('patch');
+          label.querySelector('.value').textContent = area ? timeText(area.time) : '—';
+          if (area) {
+            const option = picker.options[i] || picker.appendChild(document.createElement('option'));
+            option.value = String(area.id);
+            option.textContent = areaText(area) + ' · ' + timeText(area.time);
+            const marker = markers.children[i] || markers.appendChild(document.createElement('span'));
+            marker.textContent = area.id;
+            marker.classList.toggle('current', area === s.area);
+          }
+        }
+        if (s.area) picker.value = String(s.area.id);
+        if (s.areas.length > 2) revealMoment();
+      }
+
+      function sync(s) {
+        const editing = s.preview;
+        const usable = ready(s) && !s.gesture;
+        const selection = Boolean(s.area);
+        const problem = s.phase === 'error';
+        const name = s.file ? s.file.name : translate('sampleName');
+        $('#sourceName').textContent = name;
+        $('#sourceName').title = name;
+        $('#mobileSource').textContent = editing ? name : '';
+        $('#sample').textContent = translate(s.file ? 'sample' : 'resetSample');
+        $('#pendingName').textContent = $('#pendingName').title = !editing && s.file ? name : '';
+        $('#progress').hidden = editing;
+        $('#openStatus').textContent = editing ? '' : translate(s.error || 'loading');
+        $('#openProgress').hidden = $('#cancel').hidden = problem;
+        $('#retry').hidden = !problem || !s.file;
+        $('#studio').hidden = $('#tools').hidden = $('#export').hidden = $('#pages').hidden = !editing;
+        $('#sample').hidden = !problem && (!editing || (!s.file && !s.dirty));
+        $('#sourceInfo').textContent =
+          s.file && editing
+            ? s.intrinsic[0] + ' × ' + s.intrinsic[1] + ' px · ' + timeText(s.duration)
+            : translate('tip');
+        $('#save').disabled = !usable || s.saving;
+        $('#save').setAttribute('aria-busy', String(s.saving));
+        $('[data-mobile-page-target="export"]').disabled = !ready(s);
+        if (!editing) return;
+
+        $('#dimensions').textContent = s.w + ' × ' + s.h + ' px';
+        $('#undo').disabled = Boolean(s.gesture) || !s.past.length;
+        $('#redo').disabled = Boolean(s.gesture) || !s.future.length;
+        $('#clear').disabled = !usable || !selection;
+        $('#seeking').hidden = s.phase !== 'processing';
+        $('#original').hidden = !s.compare;
+        $('#compare').disabled = !usable || !selection;
+        $('#guide').disabled = !usable || !selection;
+        $('#compare').setAttribute('aria-pressed', String(s.compare));
+        $('#guide').setAttribute('aria-pressed', String(s.guide && !s.compare));
+        $('#baseTime').disabled = $('#seek').disabled = Boolean(s.gesture);
+        $('#baseTime').checked = s.mode === 0;
+        $('#baseValue').textContent = timeText(s.baseTime);
+        syncAreas(s);
+        const cs = momentTime(s);
+        $('#seek').max = s.end;
+        $('#seek').value = cs;
+        $('#seek').setAttribute('aria-valuetext', timeText(cs));
+        $('#back').disabled = cs === 0 || Boolean(s.gesture);
+        $('#forward').disabled = cs === s.end || Boolean(s.gesture);
+        for (const item of s.film) {
+          item.button.disabled = Boolean(s.gesture);
+          item.button.setAttribute('aria-pressed', String(item.time === cs));
+          item.label.textContent = timeText(item.time, false);
+          item.button.setAttribute('aria-label', translate('seek') + ' ' + timeText(item.time));
+        }
+        const quick =
+          !s.file &&
+          s.areas.length === 1 &&
+          s.area.strokes.length === 1 &&
+          s.area.strokes[0].preset &&
+          s.baseTime === 250 &&
+          [55, 250].includes(s.area.time) &&
+          !s.area.dx &&
+          !s.area.dy;
+        const removed = s.area?.time === 55;
+        $('#quick').hidden = !quick;
+        $('#quickCat').hidden = !quick || !removed;
+        $('#quick').disabled = $('#quickCat').disabled = !usable;
+        $('#quickLabel').textContent = translate(removed ? 'restoreBus' : 'removeBus');
+        $('#hint').textContent = translate(
+          quick
+            ? removed
+              ? 'hintDone'
+              : 'hintQuick'
+            : !selection
+              ? 'hintBase'
+              : s.mode
+                ? s.areas.length > 1 ? 'hintMulti' : 'hintPatch'
+                : 'hintSwitch',
+        );
+        for (const tool of all('[name="tool"]')) {
+          tool.checked = s.tool === tool.value;
+          tool.disabled = Boolean(s.gesture) || (!selection && tool.value === 'erase');
+        }
+        $('#sizeSetting').hidden = s.tool === 'rect';
+        $('#size').disabled = s.tool === 'rect' || !!s.gesture;
+        $('#size').value = s.size;
+        $('#sizeValue').textContent = s.size + '%';
+        $('#softness').disabled = !usable;
+        const { feather, dx, dy } = s.area || { feather: s.defaultFeather, dx: 0, dy: 0 };
+        $('#softness').value = feather;
+        $('#softnessValue').textContent = feather + ' px';
+        $('#align').disabled = !usable || !selection;
+        $('#resetShift').disabled = !usable || (!dx && !dy);
+        $('#offset').textContent = dx + ', ' + dy + ' px';
+        for (const button of all('[data-shift]')) {
+          const [x, y] = button.dataset.shift.split(',').map(Number);
+          button.disabled = !usable || !selection || Math.abs(dx + x) > s.limitX || Math.abs(dy + y) > s.limitY;
+        }
+      }
+
+      document.addEventListener('app:languagechange', () => {
+        if (active) sync(active);
+        AppToast.dismiss();
+      });
+
+      function releaseVideo(s) {
+        if (s.video) {
+          if (s.frameCallback !== null) s.video.cancelVideoFrameCallback(s.frameCallback);
+          s.video.pause();
+          s.video.removeAttribute('src');
+          s.video.load();
+          s.video.remove();
+          s.video = null;
+        }
+        if (s.url) URL.revokeObjectURL(s.url);
+        s.url = null;
+      }
+
+      function dispose(s) {
+        if (!s) return;
+        s.controller.abort();
+        releaseVideo(s);
+        if (s.animation) cancelAnimationFrame(s.animation);
+        for (const bitmap of [
+          ...s.frames,
+          s.output,
+          s.mask,
+          s.soft,
+          s.layer,
+          ...s.areas.map((area) => area.tile?.image),
+          ...s.film.flatMap((item) => [item.thumb, item.tile]),
+        ]) {
+          if (bitmap) bitmap.width = bitmap.height = 0;
+        }
+      }
+
+      function reset(file) {
+        generation++;
+        dispose(active);
+        AppToast.dismiss();
+        photo.width = photo.height = 1;
+        $('#film').replaceChildren();
+        $('#areaPicker').replaceChildren();
+        $('#areaMarkers').replaceChildren();
+        for (const label of all('.area-moment').slice(1)) label.remove();
+        for (const id of ['dimensions', 'coordinates', 'baseValue', 'patchValue', 'offset', 'hint']) {
+          $('#' + id).textContent = '';
+        }
+        $('#seek').value = 0;
+        $('#seek').removeAttribute('aria-valuetext');
+        $('#stage').style.removeProperty('--ratio');
+        $('#cursor').hidden = true;
+        $('#alignment').open = false;
+        filename.value = '';
+        switchPage('time');
+        const s = {
+          generation,
+          controller: new AbortController(),
+          revision: 0,
+          dirty: false,
+          saving: false,
+          file,
+          preview: false,
+          error: '',
+          video: null,
+          frameCallback: null,
+          presentedTime: null,
+          url: null,
+          sample: null,
+          frames: [],
+          film: [],
+          decoding: false,
+          nextThumb: 0,
+          shown: [-1, -1],
+          baseTime: 0,
+          areas: [],
+          area: null,
+          maskOwner: null,
+          nextId: 1,
+          extend: false,
+          mode: 0,
+          tool: 'rect',
+          size: 9,
+          defaultFeather: 5,
+          past: [],
+          future: [],
+          gesture: null,
+          compare: false,
+          guide: true,
+          animation: 0,
+        };
+        active = s;
+        phase(s, 'empty');
+        sync(s);
+        return s;
+      }
+
+      // Waits are abortable even if a decoder never reports an error or a seek stalls.
+      function mediaEvent(s, event, start) {
+        const {
+          video,
+          controller: { signal },
+        } = s;
+        return new Promise((resolve, reject) => {
+          const finish = (error) => {
+            clearTimeout(timer);
+            video.removeEventListener(event, ok);
+            video.removeEventListener('error', failed);
+            signal.removeEventListener('abort', aborted);
+            if (error) reject(new Error(error));
+            else resolve();
+          };
+          const ok = () => finish();
+          const failed = () => finish('badVideo');
+          const aborted = () => finish('cancel');
+          const timer = setTimeout(() => finish('timedOut'), 15000);
+          video.addEventListener(event, ok);
+          video.addEventListener('error', failed);
+          signal.addEventListener('abort', aborted, { once: true });
+          try {
+            start();
+          } catch {
+            failed();
+          }
+        });
+      }
+
+      async function readMetadata(s) {
+        const { file } = s;
+        if (!file.size) throw new Error('empty');
+        if (file.size > 2 * 1024 ** 3) throw new Error('tooLarge');
+        if (
+          file.type &&
+          !file.type.startsWith('video/') &&
+          file.type !== 'application/octet-stream' &&
+          !/\.(mp4|mov|webm|m4v|mkv|ogv|avi|3gp)$/i.test(file.name)
+        )
+          throw new Error('badVideo');
+        const video = (s.video = document.createElement('video'));
+        video.playsInline = true;
+        video.muted = video.hidden = true;
+        video.preload = 'auto';
+        document.body.append(video);
+        // A paused, hidden video can revert to an earlier keyframe in Firefox
+        // when there is no consumer for decoded frames. Observe presentation
+        // until disposal. This fires on new pictures only, not on every paint.
+        if (video.requestVideoFrameCallback && video.cancelVideoFrameCallback) {
+          const observe = (_, frame) => {
+            if (!current(s)) return;
+            s.presentedTime = frame.mediaTime;
+            s.frameCallback = video.requestVideoFrameCallback(observe);
+          };
+          s.frameCallback = video.requestVideoFrameCallback(observe);
+        }
+        s.url = URL.createObjectURL(file);
+        await mediaEvent(s, 'loadedmetadata', () => {
+          video.src = s.url;
+        });
+        if (!current(s)) return;
+        const { videoWidth: w, videoHeight: h, duration } = video;
+        if (!w || !h) throw new Error('badVideo');
+        if (w > 8192 || h > 8192 || w * h > 33554432) throw new Error('badSize');
+        if (!Number.isFinite(duration) || duration < 0.01 || duration > 3600) throw new Error('badDuration');
+        s.intrinsic = [w, h];
+        s.duration = Math.round(duration * 100);
+        // Seeking to duration itself can select an empty last frame.
+        s.end = Math.max(0, Math.ceil(duration * 100) - 1);
+      }
+
+      // "seeked" updates currentTime before some decoders replace the picture
+      // used by drawImage. A VideoFrame is only a timing probe: let drawImage
+      // keep handling the video's rotation, aspect ratio and colour conversion.
+      function frameTiming(video) {
+        if (typeof VideoFrame !== 'function') return null;
+        let frame;
+        try {
+          frame = new VideoFrame(video);
+          return { timestamp: frame.timestamp, duration: frame.duration };
+        } catch {
+          return null;
+        } finally {
+          frame?.close();
+        }
+      }
+
+      function coversTime(s, cs) {
+        if (s.presentedTime === cs / 100) return true;
+        const frame = frameTiming(s.video);
+        if (!frame?.duration) return null;
+        const elapsed = cs * 10000 - frame.timestamp; // centiseconds to microseconds
+        return elapsed >= 0 && elapsed < frame.duration;
+      }
+
+      function waitForPicture(s, cs) {
+        const { signal } = s.controller;
+        if (coversTime(s, cs)) return;
+        // Without frame timing, give the compositor a full paint cycle. Bound
+        // waits for suspended tabs and clips whose timestamps have gaps.
+        return new Promise((resolve) => {
+          let paint, ticks = 0;
+          function finish() {
+            cancelAnimationFrame(paint);
+            clearTimeout(timer);
+            signal.removeEventListener('abort', finish);
+            resolve();
+          }
+          function check() {
+            ticks++;
+            const matches = coversTime(s, cs);
+            if (matches || (matches === null && ticks >= 2)) finish();
+            else paint = requestAnimationFrame(check);
+          }
+          const timer = setTimeout(finish, 200);
+          signal.addEventListener('abort', finish, { once: true });
+          paint = requestAnimationFrame(check);
+        });
+      }
+
+      function seekTo(s, cs) {
+        s.presentedTime = null;
+        return mediaEvent(s, 'seeked', () => {
+          s.video.currentTime = cs / 100;
+        });
+      }
+
+      async function seekVideo(s, cs) {
+        const { video } = s;
+        const time = cs / 100;
+        if (video.error) throw new Error('badVideo');
+        if (video.seeking || Math.abs(video.currentTime - time) > 0.00001 || video.readyState < 2) {
+          const previous = time < video.currentTime && video.readyState >= 2 ? frameTiming(video) : null;
+          await seekTo(s, cs);
+          if (!current(s)) return;
+          await waitForPicture(s, cs);
+          // A paused decoder can acknowledge a backward seek while still
+          // presenting the old picture indefinitely. When only timestamps are
+          // available, compare them to each other (PTS can have a fixed offset).
+          // Force one fresh decode via a nearby position, ending at the exact
+          // request. Adjacent times may legitimately share the same picture.
+          if (current(s) && previous && !previous.duration &&
+              frameTiming(video)?.timestamp === previous.timestamp && s.end > 0) {
+            await seekTo(s, cs > 0 ? Math.max(0, cs - 5) : Math.min(5, s.end));
+            if (!current(s)) return;
+            await seekTo(s, cs);
+            if (!current(s)) return;
+            await waitForPicture(s, cs);
+          }
+        }
+        if (!current(s)) return;
+        // On a cold decoder "seeked" can precede the first drawable frame.
+        // Probe alpha, not brightness: a genuinely black shot is still valid.
+        if (!s.preview) {
+          const probe = canvas(8, 8, true).getContext('2d');
+          for (const delay of [0, 16, 32, 64, 128, 256]) {
+            if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+            if (!current(s)) return;
+            if (video.readyState < 2) continue;
+            probe.drawImage(video, 0, 0, 8, 8);
+            if (probe.getImageData(0, 0, 8, 8).data.some((v, i) => i % 4 === 3 && v)) return;
+          }
+          throw new Error('badVideo');
+        }
+        if (video.readyState < 2) throw new Error('badVideo');
+      }
+
+      function initialize(s) {
+        const [w, h] = s.intrinsic;
+        const scale = Math.min(1, MAX_EDGE / Math.max(w, h));
+        s.w = photo.width = Math.max(1, Math.round(w * scale));
+        s.h = photo.height = Math.max(1, Math.round(h * scale));
+        $('#stage').style.setProperty('--ratio', s.w / s.h);
+        s.limitX = Math.floor(s.w * 0.05);
+        s.limitY = Math.floor(s.h * 0.05);
+        s.cursor = { x: Math.floor(s.w / 2), y: Math.floor(s.h / 2) };
+        s.frames = [canvas(s.w, s.h), canvas(s.w, s.h)];
+        s.output = canvas(s.w, s.h);
+        s.mask = canvas(s.w, s.h, true);
+        s.soft = canvas(s.w, s.h);
+        s.layer = canvas(s.w, s.h);
+        s.baseTime = Math.round(s.end / 2);
+        if (!s.file) {
+          const area = newArea(s);
+          const strokes = [{ tool: 'rect', from: { x: 543, y: 295 }, to: { x: 1099, y: 569 }, preset: true }];
+          area.strokes = strokes;
+          s.areas.push(area);
+          s.area = area;
+          s.past.push({ area, index: 0, before: null, after: strokes, previous: null });
+          prepareMask(s, area);
+          s.mode = 1;
+        }
+        s.defaultName = s.file ? safeStem(s.file.name.replace(/\.[^.]+$/, '') + '-time-brush') : 'time-brush';
+        filename.value = s.defaultName;
+        createFilm(s);
+        phase(s, 'ready');
+      }
+
+      function failOpen(s, error) {
+        // Initial decode can fail after allocation. Retain only the File for Retry.
+        const failed = reset(s.file);
+        failed.error = ['badSize', 'badDuration', 'tooLarge', 'empty', 'timedOut'].includes(error.message)
+          ? error.message
+          : 'badVideo';
+        phase(failed, 'error');
+        sync(failed);
+      }
+
+      async function openSource(file = null) {
+        const previous = active;
+        if (previous?.dirty) {
+          const confirmed = await AppConfirm.ask({
+            title: translate('confirmTitle'),
+            message: translate('discard'),
+            confirmLabel: translate('confirmAction'),
+            cancelLabel: translate('cancel'),
+            tone: 'danger',
+          });
+          if (!confirmed || !current(previous)) return;
+        }
+        const s = reset(file);
+        phase(s, 'processing');
+        try {
+          if (file) {
+            await readMetadata(s);
+            if (!current(s)) return;
+          } else {
+            s.intrinsic = [1280, 720];
+            s.end = s.duration = 500;
+            s.sample = makeSample();
+          }
+          initialize(s);
+          requestFrames(s);
+        } catch (error) {
+          if (current(s)) failOpen(s, error);
+        }
+      }
+
+      // The decoder keeps just two full-size frames. Inactive areas keep their
+      // cropped, already masked pixels. Finish any pending inactive area before
+      // reusing the second slot for the area currently being edited.
+      function nextFrame(s) {
+        if (s.shown[0] !== s.baseTime) return { area: null, cs: s.baseTime };
+        const pending = s.areas.find((a) => a !== s.area && !tileCurrent(a));
+        if (pending) return { area: pending, cs: pending.time };
+        if (s.area && s.shown[1] !== s.area.time) return { area: s.area, cs: s.area.time };
+        return null;
+      }
+
+      function stillWanted(s, area, cs) {
+        const request = nextFrame(s);
+        return request?.area === area && request.cs === cs;
+      }
+
+      function requestFrames(s) {
+        // A new area starts at the base time. It can be drawn immediately,
+        // even while the decoder is busy with background thumbnails.
+        if (s.area && s.area.time === s.shown[0] && s.shown[1] !== s.shown[0]) {
+          s.frames[1].getContext('2d').drawImage(s.frames[0], 0, 0);
+          s.shown[1] = s.shown[0];
+        }
+        if (nextFrame(s)) {
+          phase(s, 'processing');
+          sync(s);
+        } else {
+          phase(s, 'result');
+          sync(s);
+          compose(s);
+        }
+        void pump(s);
+      }
+
+      function drawFrame(s, target, cs) {
+        const ctx = target.getContext('2d');
+        if (s.sample) s.sample(ctx, cs / 100);
+        else {
+          // Do not leave pixels from the previous seek under transparent video.
+          ctx.fillStyle = '#000';
+          ctx.fillRect(0, 0, target.width, target.height);
+          ctx.drawImage(s.video, 0, 0, target.width, target.height);
+        }
+      }
+
+      async function pump(s) {
+        if (s.decoding) return;
+        s.decoding = true;
+        try {
+          while (current(s)) {
+            const request = nextFrame(s);
+            if (request) {
+              const { area, cs } = request;
+              const index = area ? 1 : 0;
+              const target = s.frames[index];
+              try {
+                if (s.shown[1 - index] === cs) {
+                  target.getContext('2d').drawImage(s.frames[1 - index], 0, 0);
+                } else if (s.shown[index] !== cs) {
+                  if (s.file) await seekVideo(s, cs);
+                  if (!current(s)) return;
+                  if (!stillWanted(s, area, cs)) continue;
+                  drawFrame(s, target, cs);
+                }
+                s.shown[index] = cs;
+              } catch (error) {
+                if (!current(s)) return;
+                if (!stillWanted(s, area, cs)) continue;
+                if (!s.preview) {
+                  failOpen(s, error);
+                  return;
+                }
+                if (!area) s.baseTime = s.shown[0];
+                else area.time = area.tile && area.tile.time !== cs ? area.tile.time : s.baseTime;
+                warn('seekFailed');
+                continue;
+              }
+              if (area && area !== s.area) {
+                prepareMask(s, area);
+                bakeArea(s, area);
+              }
+              continue;
+            }
+            if (!ready(s)) {
+              s.preview = true;
+              phase(s, 'result');
+              sync(s);
+              compose(s);
+            }
+            if (s.nextThumb === s.film.length) break;
+            const item = s.film[s.nextThumb++];
+            try {
+              if (s.file) await seekVideo(s, item.time);
+              if (!current(s)) return;
+              drawFrame(s, item.thumb, item.time);
+              item.available = true;
+              drawTile(s, item);
+            } catch {
+              // The timestamp remains usable even when a single thumbnail is unavailable.
+              if (!current(s)) return;
+            }
+          }
+        } finally {
+          s.decoding = false;
+        }
+      }
+
+      // Separate restricted and unrestricted inputs keep the system media picker optional.
+      for (const [button, input] of [
+        ['#choose', '#videoFile'],
+        ['#files', '#anyFile'],
+      ]) {
+        $(button).addEventListener('click', () => $(input).click());
+        $(input).addEventListener('change', (event) => {
+          const [file] = event.target.files;
+          event.target.value = '';
+          if (file) void openSource(file);
+        });
+      }
+      $('#cancel').addEventListener('click', () => void openSource());
+      $('#retry').addEventListener('click', () => void openSource(active.file));
+      $('#sample').addEventListener('click', () => void openSource());
+      const fileDrag = (event) => Array.from(event.dataTransfer?.types || []).includes('Files');
+      let depth = 0;
+      const drop = $('#drop');
+      for (const type of ['dragover', 'drop']) {
+        window.addEventListener(type, (event) => {
+          if (fileDrag(event)) event.preventDefault();
+        });
+      }
+      drop.addEventListener('dragenter', (event) => {
+        if (!fileDrag(event)) return;
+        event.preventDefault();
+        depth++;
+        drop.setAttribute('data-dragging', '');
+      });
+      drop.addEventListener('dragover', (event) => {
+        if (fileDrag(event)) event.dataTransfer.dropEffect = 'copy';
+      });
+      drop.addEventListener('dragleave', () => {
+        depth = Math.max(0, depth - 1);
+        if (!depth) drop.removeAttribute('data-dragging');
+      });
+      drop.addEventListener('drop', (event) => {
+        event.preventDefault();
+        depth = 0;
+        drop.removeAttribute('data-dragging');
+        const file = event.dataTransfer?.files[0];
+        if (file) void openSource(file);
+      });
+
+      function createFilm(s) {
+        const factor = Math.min(1, 480 / Math.max(s.w, s.h));
+        const count = Math.min(s.end + 1, FRAME_COUNT);
+        for (let i = 0; i < count; ++i) {
+          const time = Math.round((s.end * i) / Math.max(1, count - 1));
+          const tile = canvas(200, 125);
+          const thumb = canvas(Math.max(1, Math.round(s.w * factor)), Math.max(1, Math.round(s.h * factor)));
+          const button = document.createElement('button');
+          const label = document.createElement('span');
+          button.className = 'frame';
+          button.type = 'button';
+          tile.setAttribute('aria-hidden', 'true');
+          button.append(tile, label);
+          button.addEventListener('click', () => setTime(s, time));
+          $('#film').append(button);
+          s.film.push({ time, thumb, button, tile, label, available: false });
+        }
+      }
+
+      function drawTile(s, item) {
+        if (!item.available) return;
+        const { tile, thumb } = item;
+        const g = tile.getContext('2d');
+        const box = s.mode && s.area?.bounds;
+        const cx = box ? box.x + box.w / 2 : s.w / 2;
+        const cy = box ? box.y + box.h / 2 : s.h / 2;
+        // Use the same crop for each time. Fit the entire selection, even on tall clips.
+        const w = box ? Math.min(s.w, Math.max(box.w * 1.16, s.w * 0.12)) : s.w;
+        const h = box ? Math.min(s.h, Math.max(box.h * 1.16, s.h * 0.12)) : s.h;
+        const scale = Math.min(tile.width / w, tile.height / h);
+        const width = s.w * scale,
+          height = s.h * scale;
+        const x =
+          width < tile.width ? (tile.width - width) / 2 : clamp(tile.width / 2 - cx * scale, tile.width - width, 0);
+        const y =
+          height < tile.height
+            ? (tile.height - height) / 2
+            : clamp(tile.height / 2 - cy * scale, tile.height - height, 0);
+        g.fillStyle = '#25322f';
+        g.fillRect(0, 0, tile.width, tile.height);
+        g.drawImage(thumb, x, y, width, height);
+      }
+      function renderFilm(s) {
+        for (const item of s.film) drawTile(s, item);
+      }
+
+      function setTime(s, cs, demo = false) {
+        if (!current(s) || !s.preview || s.gesture) return;
+        cs = clamp(cs, 0, s.end);
+        if (momentTime(s) === cs && !s.compare) return;
+        changed(s, !demo);
+        if (s.mode && s.area) s.area.time = cs;
+        else s.baseTime = cs;
+        requestFrames(s);
+      }
+
+      function selectMoment(s, area) {
+        if (!current(s) || !s.preview || s.gesture) return;
+        if (area !== s.area) s.extend = false;
+        if (area) {
+          s.area = area;
+          s.guide = true;
+        }
+        s.mode = area ? 1 : 0;
+        s.compare = false;
+        renderFilm(s);
+        requestFrames(s);
+      }
+
+      $('#seek').addEventListener('input', (event) => setTime(active, event.target.valueAsNumber));
+      $('#back').addEventListener('click', () => setTime(active, momentTime(active) - 5));
+      $('#forward').addEventListener('click', () => setTime(active, momentTime(active) + 5));
+      $('#moments').addEventListener('change', (event) => {
+        const id = Number(event.target.dataset.areaId);
+        selectMoment(active, active.areas.find((area) => area.id === id));
+      });
+      $('#areaPicker').addEventListener('change', (event) => {
+        const id = Number(event.target.value);
+        selectMoment(active, active.areas.find((area) => area.id === id));
+      });
+      $('#extendArea').addEventListener('change', (event) => {
+        active.extend = event.target.checked;
+        if (active.extend) selectMoment(active, active.area);
+      });
+      $('#quick').addEventListener('click', () => {
+        const s = active;
+        s.mode = 1;
+        s.guide = s.area.time === 55;
+        renderFilm(s);
+        setTime(s, s.guide ? 250 : 55, true);
+      });
+      $('#quickCat').addEventListener('click', () => {
+        const s = active;
+        commitStroke(s, {
+          tool: 'rect', from: { x: 113, y: 149 }, to: { x: 493, y: 495 }, create: true,
+        }, 375);
+      });
+
+      $('#compare').addEventListener('click', () => {
+        const s = active;
+        s.compare = !s.compare;
+        sync(s);
+        present(s);
+      });
+      $('#guide').addEventListener('click', () => {
+        const s = active;
+        s.guide = s.compare || !s.guide;
+        s.compare = false;
+        sync(s);
+        present(s);
+      });
+      for (const input of all('[name="tool"]')) {
+        input.addEventListener('change', () => {
+          const s = active;
+          s.tool = input.value;
+          s.compare = false;
+          s.guide = true;
+          sync(s);
+          revealPhoto();
+          if (ready(s)) present(s);
+        });
+      }
+      $('#size').addEventListener('input', (event) => {
+        active.size = event.target.valueAsNumber;
+        sync(active);
+      });
+      $('#softness').addEventListener('input', (event) => {
+        const s = active;
+        changed(s);
+        if (s.area) {
+          s.area.feather = event.target.valueAsNumber;
+          processMask(s, s.area);
+        } else {
+          s.defaultFeather = event.target.valueAsNumber;
+        }
+        sync(s);
+        compose(s);
+      });
+
+      // Vector strokes are shared by history entries. Undo never needs a
+      // full-resolution bitmap for every gesture.
+      function stroke(ctx, op) {
+        const { tool, from, to } = op;
+        ctx.save();
+        ctx.fillStyle = ctx.strokeStyle = '#fff';
+        if (tool === 'rect') {
+          ctx.fillRect(
+            Math.min(from.x, to.x),
+            Math.min(from.y, to.y),
+            Math.abs(to.x - from.x),
+            Math.abs(to.y - from.y),
+          );
+        } else {
+          if (tool === 'erase') ctx.globalCompositeOperation = 'destination-out';
+          ctx.lineWidth = op.width;
+          ctx.lineCap = ctx.lineJoin = 'round';
+          ctx.beginPath();
+          if (!op.points.length) {
+            ctx.arc(from.x, from.y, op.width / 2, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.moveTo(from.x, from.y);
+            for (const point of op.points) ctx.lineTo(point.x, point.y);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+      function newArea(s, time = s.baseTime) {
+        if (!s.areas.length) s.nextId = 1;
+        return {
+          id: s.nextId++, time, dx: 0, dy: 0, feather: s.defaultFeather,
+          strokes: [], bounds: null, tile: null,
+        };
+      }
+
+      function prepareMask(s, area) {
+        if (s.maskOwner === area) return;
+        const g = s.mask.getContext('2d');
+        g.clearRect(0, 0, s.w, s.h);
+        for (const op of area.strokes) stroke(g, op);
+        processMask(s, area);
+      }
+
+      // Separable box blur of alpha only. Replicating edge pixels avoids an unwanted
+      // border for selections that touch the image edge. Works without Canvas.filter.
+      function blurAlpha(bytes, width, height, radius) {
+        const temp = new Uint8ClampedArray(width * height);
+        const n = 2 * radius + 1;
+        for (let y = 0; y < height; y++) {
+          const start = y * width;
+          let sum = bytes[4 * start + 3] * radius;
+          for (let x = 0; x <= radius; x++) sum += bytes[4 * (start + Math.min(x, width - 1)) + 3];
+          for (let x = 0; x < width; x++) {
+            temp[start + x] = sum / n;
+            sum +=
+              bytes[4 * (start + Math.min(width - 1, x + radius + 1)) + 3] -
+              bytes[4 * (start + Math.max(0, x - radius)) + 3];
+          }
+        }
+        for (let x = 0; x < width; x++) {
+          let sum = temp[x] * radius;
+          for (let y = 0; y <= radius; y++) sum += temp[Math.min(y, height - 1) * width + x];
+          for (let y = 0; y < height; y++) {
+            bytes[4 * (y * width + x) + 3] = sum / n;
+            sum += temp[Math.min(height - 1, y + radius + 1) * width + x] - temp[Math.max(0, y - radius) * width + x];
+          }
+        }
+      }
+
+      // Brush edits are often tiny compared with a video frame. Bound the read
+      // and blur by the strokes that add ink. Erasing cannot grow this window.
+      function strokeBounds(strokes) {
+        let left = Infinity, top = Infinity, right = 0, bottom = 0;
+        function include(point, radius) {
+          left = Math.min(left, point.x - radius);
+          right = Math.max(right, point.x + radius);
+          top = Math.min(top, point.y - radius);
+          bottom = Math.max(bottom, point.y + radius);
+        }
+        for (const op of strokes) {
+          if (op.tool === 'erase') continue;
+          const radius = op.tool === 'rect' ? 0 : op.width / 2;
+          include(op.from, radius);
+          include(op.to, radius);
+          for (const point of op.points || []) include(point, radius);
+        }
+        return { x: left, y: top, w: right - left, h: bottom - top };
+      }
+
+      function paddedBounds(s, bounds, margin) {
+        const x = Math.max(0, Math.floor(bounds.x) - margin);
+        const y = Math.max(0, Math.floor(bounds.y) - margin);
+        return {
+          x, y,
+          w: Math.min(s.w, Math.ceil(bounds.x + bounds.w) + margin) - x,
+          h: Math.min(s.h, Math.ceil(bounds.y + bounds.h) + margin) - y,
+        };
+      }
+
+      function processMask(s, area) {
+        s.maskOwner = area;
+        const box = paddedBounds(s, area.bounds || strokeBounds(area.strokes), area.feather + 1);
+        const pixels = s.mask.getContext('2d').getImageData(box.x, box.y, box.w, box.h);
+        const data = pixels.data;
+        let top = box.h, bottom = -1, left = box.w, right = -1;
+        for (let y = 0, i = 3; y < box.h; y++) {
+          for (let x = 0; x < box.w; x++, i += 4) {
+            if (!data[i]) continue;
+            if (y < top) top = y;
+            bottom = y;
+            if (x < left) left = x;
+            if (x > right) right = x;
+          }
+        }
+        area.bounds = right < 0 ? null : {
+          x: box.x + left, y: box.y + top, w: right - left + 1, h: bottom - top + 1,
+        };
+        if (area.feather && area.bounds) {
+          blurAlpha(data, box.w, box.h, area.feather);
+          s.soft.getContext('2d').putImageData(pixels, box.x, box.y);
+        }
+      }
+
+      // An edit changes one area's strokes or membership. Keep time and
+      // alignment on the area itself, including when it is temporarily removed.
+      function applyEdit(s, edit, forward) {
+        const { area, index, previous } = edit;
+        const strokes = forward ? edit.after : edit.before;
+        s.maskOwner = null;
+        if (strokes) {
+          area.strokes = strokes;
+          area.bounds = null;
+          prepareMask(s, area);
+        }
+        if (strokes && area.bounds) {
+          if (!s.areas.includes(area)) s.areas.splice(index, 0, area);
+          if (s.area !== area) s.extend = false;
+          s.area = area;
+        } else {
+          // Erasing the last pixel is equivalent to removing that area.
+          if (forward) edit.after = null;
+          if (area.tile) area.tile.image.width = area.tile.image.height = 0;
+          area.tile = null;
+          if (s.areas[index] === area) s.areas.splice(index, 1);
+          s.area = s.areas.includes(previous) ? previous : s.areas[index] || s.areas.at(-1) || null;
+          s.extend = false;
+          if (s.area) prepareMask(s, s.area);
+          else if (s.tool === 'erase') s.tool = 'brush';
+        }
+        s.mode = s.area ? 1 : 0;
+        s.guide = true;
+        changed(s);
+        renderFilm(s);
+        requestFrames(s);
+      }
+
+      function commitStroke(s, op, time = s.baseTime) {
+        const create = op.create || !s.area;
+        const area = create ? newArea(s, time) : s.area;
+        const edit = {
+          area,
+          index: create ? s.areas.length : s.areas.indexOf(area),
+          previous: s.area,
+          before: create ? null : area.strokes,
+          after: op.tool === 'clear' ? null : [...area.strokes, op],
+        };
+        s.future.length = 0;
+        s.past.push(edit);
+        if (s.past.length > HISTORY_LIMIT) s.past.shift();
+        applyEdit(s, edit, true);
+      }
+
+      function historyStep(s, redo) {
+        // The active area can still be seeking after another area was removed.
+        // Structural edits are synchronous. The decoder rechecks the new target.
+        if (!current(s) || !s.preview || s.gesture) return;
+        const edit = (redo ? s.future : s.past).pop();
+        if (!edit) return;
+        (redo ? s.past : s.future).push(edit);
+        applyEdit(s, edit, redo);
+      }
+      $('#undo').addEventListener('click', () => historyStep(active, false));
+      $('#redo').addEventListener('click', () => historyStep(active, true));
+      $('#clear').addEventListener('click', () => {
+        const s = active;
+        const message = s.areas.length > 1
+          ? translate('areaRemoved').replace('{n}', s.area.id)
+          : translate('cleared');
+        commitStroke(s, { tool: 'clear' });
+        const revision = s.revision;
+        showToast(message, {
+          actionLabel: translate('undo'),
+          duration: 5500,
+          onAction() {
+            if (!current(s) || s.gesture || s.revision !== revision) return;
+            historyStep(s, false);
+            toast('undone');
+          },
+        });
+      });
+
+      // Keep one cropped, premultiplied patch per visible area. The mask,
+      // feather and full-resolution source buffers are shared across all areas.
+      function tileCurrent({ tile, time, dx, dy, feather, strokes }) {
+        return tile && tile.time === time && tile.dx === dx && tile.dy === dy &&
+          tile.feather === feather && tile.strokes === strokes;
+      }
+
+      function bakeArea(s, area) {
+        if (tileCurrent(area)) return;
+        const { time, dx, dy, feather, bounds, strokes } = area;
+        const { x, y, w, h } = paddedBounds(s, bounds, feather);
+        const image = area.tile?.image || canvas(w, h);
+        if (image.width !== w) image.width = w;
+        if (image.height !== h) image.height = h;
+        const ctx = image.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(s.frames[1], dx - x, dy - y);
+        ctx.globalCompositeOperation = 'destination-in';
+        ctx.drawImage(feather ? s.soft : s.mask, -x, -y);
+        ctx.globalCompositeOperation = 'source-over';
+        area.tile = { x, y, image, time, dx, dy, feather, strokes };
+      }
+
+      function drawDraft(s, ctx) {
+        const area = s.gesture.create ? null : s.area;
+        const draft = s.soft.getContext('2d');
+        draft.clearRect(0, 0, s.w, s.h);
+        if (area) draft.drawImage(s.mask, 0, 0);
+        stroke(draft, s.gesture);
+        const layer = s.layer.getContext('2d');
+        layer.clearRect(0, 0, s.w, s.h);
+        if (area) layer.drawImage(s.frames[1], area.dx, area.dy);
+        else layer.drawImage(s.frames[0], 0, 0);
+        layer.globalCompositeOperation = 'destination-in';
+        layer.drawImage(s.soft, 0, 0);
+        layer.globalCompositeOperation = 'source-over';
+        ctx.drawImage(s.layer, 0, 0);
+      }
+
+      function compose(s) {
+        const ctx = s.output.getContext('2d');
+        ctx.drawImage(s.frames[0], 0, 0);
+        if (s.area && !s.gesture) {
+          prepareMask(s, s.area);
+          bakeArea(s, s.area);
+        }
+        for (const area of s.areas) {
+          if (s.gesture && !s.gesture.create && area === s.area) drawDraft(s, ctx);
+          else {
+            const { image, x, y } = area.tile;
+            ctx.drawImage(image, x, y);
+          }
+        }
+        if (s.gesture?.create) drawDraft(s, ctx);
+        present(s);
+      }
+
+      function positionMarkers(s, scale) {
+        const markers = $('#areaMarkers').children;
+        const occupied = [];
+        const maxX = Math.max(1, s.w * scale - 27);
+        const maxY = Math.max(1, s.h * scale - 24);
+        for (const [i, area] of s.areas.entries()) {
+          const { x, y, w, h } = area.bounds;
+          const l = x * scale, t = y * scale;
+          const r = (x + w) * scale, b = (y + h) * scale;
+          const cx = (l + r - 23) / 2, cy = (t + b - 23) / 2;
+          // Keep small strokes visible. Try another edge if a newer area
+          // starts on top of the number belonging to a previous area.
+          const choices = Math.min(r - l, b - t) < 46
+            ? [[r + 1, cy], [l - 24, cy], [cx, t - 24], [cx, b + 1]]
+            : [[l - 6, t - 6], [r - 17, t - 6], [l - 6, b - 17], [r - 17, b - 17]];
+          const [left, top] = choices.find(([u, v]) =>
+            u >= 1 && v >= 1 && u <= maxX && v <= maxY &&
+            !occupied.some(([a, b]) => Math.abs(u - a) < 26 && Math.abs(v - b) < 24),
+          ) || [clamp(choices[0][0], 1, maxX), clamp(choices[0][1], 1, maxY)];
+          occupied.push([left, top]);
+          markers[i].style.left = left + 'px';
+          markers[i].style.top = top + 'px';
+        }
+      }
+
+      function present(s) {
+        display.drawImage(s.compare ? s.frames[0] : s.output, 0, 0);
+        const guides = !s.compare && s.guide;
+        $('#areaMarkers').hidden = !guides || s.areas.length < 2;
+        if (!guides || (!s.area && !s.gesture)) return;
+        const scale = Math.max(1, photo.getBoundingClientRect().width) / s.w;
+        const unit = Math.max(0.5, 1 / scale);
+        if (!$('#areaMarkers').hidden) positionMarkers(s, scale);
+        display.save();
+        for (const area of s.areas) {
+          if (area === s.area && !s.gesture?.create) continue;
+          const { x, y, w, h } = area.bounds;
+          display.lineWidth = unit * 2.5;
+          display.strokeStyle = 'rgba(18, 39, 35, .72)';
+          display.strokeRect(x, y, w, h);
+          display.setLineDash([unit * 4, unit * 4]);
+          display.lineWidth = unit * 1.5;
+          display.strokeStyle = 'white';
+          display.strokeRect(x, y, w, h);
+          display.setLineDash([]);
+        }
+        display.restore();
+        const last = s.gesture || s.area.strokes.at(-1);
+        const single = last.tool === 'rect' &&
+          (s.gesture ? s.gesture.create : s.area.strokes.length === 1);
+        if (single) {
+          const { from, to } = last;
+          display.save();
+          display.beginPath();
+          display.rect(from.x, from.y, to.x - from.x, to.y - from.y);
+          display.lineWidth = unit * 3;
+          display.strokeStyle = '#0c4c41';
+          display.stroke();
+          display.setLineDash([unit * 6, unit * 4]);
+          display.lineWidth = unit * 2;
+          display.strokeStyle = '#ffffff';
+          display.stroke();
+          display.restore();
+          return;
+        }
+        // Trace the outside of the actual union, including holes cut with the eraser.
+        const g = s.layer.getContext('2d');
+        const mask = s.gesture ? s.soft : s.mask;
+        for (const [radius, color] of [
+          [3, '#0c4c41'],
+          [1.6, '#fff'],
+        ]) {
+          const r = Math.max(1, Math.round(radius * unit));
+          g.clearRect(0, 0, s.w, s.h);
+          for (const [x, y] of [
+            [-r, 0],
+            [r, 0],
+            [0, -r],
+            [0, r],
+          ])
+            g.drawImage(mask, x, y);
+          g.globalCompositeOperation = 'destination-out';
+          g.drawImage(mask, 0, 0);
+          g.globalCompositeOperation = 'source-in';
+          g.fillStyle = color;
+          g.fillRect(0, 0, s.w, s.h);
+          g.globalCompositeOperation = 'source-over';
+          display.drawImage(s.layer, 0, 0);
+        }
+      }
+
+      // The canvas itself is contained, with letterboxing outside its bounds. Both
+      // client coordinates and DOMRect are CSS pixels, including on high-DPI screens.
+      function point(s, event) {
+        const rect = photo.getBoundingClientRect();
+        return {
+          x: clamp(Math.round(((event.clientX - rect.left) * s.w) / rect.width), 0, s.w),
+          y: clamp(Math.round(((event.clientY - rect.top) * s.h) / rect.height), 0, s.h),
+        };
+      }
+      function brushWidth(s) {
+        return Math.max(1, Math.round((Math.min(s.w, s.h) * s.size) / 100));
+      }
+      function cursor(s, pos, keyboard) {
+        const el = $('#cursor');
+        const rect = photo.getBoundingClientRect();
+        const diameter = s.tool === 'rect' ? (keyboard ? 18 : 0) : Math.max(4, (brushWidth(s) * rect.width) / s.w);
+        el.style.width = el.style.height = diameter + 'px';
+        el.style.left = (100 * pos.x) / s.w + '%';
+        el.style.top = (100 * pos.y) / s.h + '%';
+        el.hidden = !diameter;
+        if (keyboard) $('#coordinates').textContent = pos.x + ', ' + pos.y + ' px';
+      }
+
+      function markerAt(s, { x, y }) {
+        const markers = $('#areaMarkers');
+        if (markers.hidden) return;
+        const rect = photo.getBoundingClientRect();
+        const px = rect.left + rect.width * x / s.w;
+        const py = rect.top + rect.height * y / s.h;
+        let hit;
+        for (const [i, marker] of Array.from(markers.children).entries()) {
+          const b = marker.getBoundingClientRect();
+          if (px < b.left || px >= b.right || py < b.top || py >= b.bottom) continue;
+          hit = s.areas[i];
+          if (hit === s.area) break;
+        }
+        return hit;
+      }
+
+      // Sample the unfeathered mask at the tap, so a hole or the gap between
+      // two brush strokes can reveal a lower area even inside a bounding box.
+      function areaAt(s, { x, y }) {
+        let probe;
+        for (let i = s.areas.length - 1; i >= 0; i--) {
+          const area = s.areas[i];
+          const b = area.bounds;
+          if (x < b.x || x >= b.x + b.w || y < b.y || y >= b.y + b.h) continue;
+          if (area.strokes.length === 1 && area.strokes[0].tool === 'rect') return area;
+          probe ??= canvas(1, 1, true).getContext('2d');
+          probe.setTransform(1, 0, 0, 1, -x, -y);
+          probe.clearRect(x, y, 1, 1);
+          for (const op of area.strokes) stroke(probe, op);
+          if (probe.getImageData(0, 0, 1, 1).data[3]) return area;
+        }
+      }
+
+      function begin(s, pos, pointer) {
+        s.cursor = pos;
+        if (s.tool === 'erase' && !s.area) return;
+        const create = s.tool !== 'erase' && (!s.area || !s.extend);
+        s.gesture = { tool: s.tool, from: pos, to: pos, width: brushWidth(s), points: [], pointer, create };
+        // A tap must never hit a number that was hidden when the gesture began.
+        s.gesture.markersVisible = !$('#areaMarkers').hidden;
+        s.compare = false;
+        s.guide = true;
+        AppToast.dismiss();
+        sync(s);
+        compose(s);
+      }
+      function extend(s, pos) {
+        const op = s.gesture;
+        if (op.to.x === pos.x && op.to.y === pos.y) return;
+        s.cursor = op.to = pos;
+        if (op.tool !== 'rect') op.points.push(pos);
+        if (!s.animation) {
+          s.animation = requestAnimationFrame(() => {
+            s.animation = 0;
+            if (ready(s) && s.gesture) compose(s);
+          });
+        }
+      }
+      function end(s, cancelled) {
+        if (!s.gesture) return;
+        const op = s.gesture;
+        s.gesture = null;
+        if (s.animation) cancelAnimationFrame(s.animation);
+        s.animation = 0;
+        if (op.pointer !== null && photo.hasPointerCapture(op.pointer)) photo.releasePointerCapture(op.pointer);
+        if (
+          cancelled ||
+          (op.tool === 'rect' && (op.from.x === op.to.x || op.from.y === op.to.y)) ||
+          (op.tool === 'erase' && !s.area)
+        ) {
+          // A draft temporarily used the soft-mask buffer. Rebuild it on cancellation.
+          if (s.area?.feather) processMask(s, s.area);
+          if (!cancelled && op.tool === 'rect' && op.from.x === op.to.x && op.from.y === op.to.y) {
+            const hit = (op.pointer !== null && op.markersVisible && markerAt(s, op.from)) || areaAt(s, op.from);
+            if (hit) {
+              selectMoment(s, hit);
+              return;
+            }
+          }
+          sync(s);
+          compose(s);
+          return;
+        }
+        commitStroke(s, op);
+      }
+      photo.addEventListener('pointerdown', (event) => {
+        const s = active;
+        if (!ready(s) || s.gesture || !event.isPrimary || event.button !== 0) return;
+        event.preventDefault();
+        photo.focus({ preventScroll: true });
+        photo.setPointerCapture(event.pointerId);
+        const pos = point(s, event);
+        begin(s, pos, event.pointerId);
+        if (event.pointerType !== 'touch') cursor(s, pos, false);
+        else $('#cursor').hidden = true;
+      });
+      photo.addEventListener('pointermove', (event) => {
+        const s = active;
+        if (!ready(s) || !event.isPrimary || (s.gesture && s.gesture.pointer !== event.pointerId)) return;
+        const pos = point(s, event);
+        if (event.pointerType !== 'touch') cursor(s, pos, false);
+        if (s.gesture) extend(s, pos);
+      });
+      photo.addEventListener('pointerup', (event) => {
+        const s = active;
+        if (s?.gesture?.pointer !== event.pointerId) return;
+        const pos = point(s, event);
+        const op = s.gesture;
+        // A slight finger movement when tapping an area should not create a
+        // tiny new box. Keep the full precision of mouse, pen and keyboard.
+        if (event.pointerType === 'touch' && op.tool === 'rect' &&
+            Math.hypot(pos.x - op.from.x, pos.y - op.from.y) * photo.getBoundingClientRect().width / s.w < 4) {
+          op.to = op.from;
+        } else extend(s, pos);
+        end(s, false);
+      });
+      for (const type of ['pointercancel', 'lostpointercapture']) {
+        photo.addEventListener(type, (event) => {
+          if (active?.gesture?.pointer === event.pointerId) end(active, true);
+        });
+      }
+      photo.addEventListener('pointerleave', () => {
+        $('#cursor').hidden = true;
+      });
+      photo.addEventListener('focus', () => {
+        if (ready(active) && photo.matches(':focus-visible')) cursor(active, active.cursor, true);
+      });
+      photo.addEventListener('blur', () => {
+        if (active?.gesture?.pointer === null) end(active, true);
+        $('#cursor').hidden = true;
+      });
+      photo.addEventListener('keydown', (event) => {
+        const s = active;
+        if (!ready(s) || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.key === 'Escape') {
+          end(s, true);
+          return;
+        }
+        if (s.gesture && s.gesture.pointer !== null) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          if (event.repeat) return;
+          if (s.gesture) end(s, false);
+          else begin(s, s.cursor, null);
+          cursor(s, s.cursor, true);
+          return;
+        }
+        const vector = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[event.key];
+        if (!vector) return;
+        event.preventDefault();
+        const step = event.shiftKey ? Math.max(2, Math.round(Math.max(s.w, s.h) / 40)) : 1;
+        s.cursor = {
+          x: clamp(s.cursor.x + vector[0] * step, 0, s.w),
+          y: clamp(s.cursor.y + vector[1] * step, 0, s.h),
+        };
+        if (s.gesture) extend(s, s.cursor);
+        cursor(s, s.cursor, true);
+      });
+      document.addEventListener('keydown', (event) => {
+        if (
+          event.defaultPrevented ||
+          event.altKey ||
+          !(event.ctrlKey || event.metaKey) ||
+          event.target.closest('input[type="text"], textarea, dialog') ||
+          $('dialog[open]')
+        )
+          return;
+        const key = event.key.toLowerCase();
+        if (key !== 'z' && key !== 'y') return;
+        event.preventDefault();
+        historyStep(active, event.shiftKey || key === 'y');
+      });
+      new ResizeObserver(() => {
+        if (ready(active)) {
+          present(active);
+          if (!$('#cursor').hidden) cursor(active, active.cursor, photo.matches(':focus-visible'));
+        }
+      }).observe(photo);
+
+      // Integer translation only. At each pyramid level score the same textured
+      // pixels outside the selection. Cap each error so a moving subject cannot
+      // overwhelm the background. Positive dx moves the inserted image to the right.
+      function estimateTranslation(s) {
+        let step = 1,
+          dx = 0,
+          dy = 0,
+          first = true;
+        while (Math.max(s.w, s.h) / step > 320) step *= 2;
+        const work = canvas(1, 1, true);
+        const ctx = work.getContext('2d');
+        for (; step >= 1; step /= 2) {
+          const w = (work.width = Math.ceil(s.w / step));
+          const h = (work.height = Math.ceil(s.h / step));
+          function channel(image, alpha) {
+            ctx.clearRect(0, 0, w, h);
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(image, 0, 0, w, h);
+            const rgba = ctx.getImageData(0, 0, w, h).data;
+            const values = new Uint8Array(w * h);
+            for (let i = 0, j = 0; i < values.length; i++, j += 4) {
+              values[i] = alpha ? rgba[j + 3] : (rgba[j] + 2 * rgba[j + 1] + rgba[j + 2]) >> 2;
+            }
+            return values;
+          }
+          const base = channel(s.frames[0], false);
+          const other = channel(s.frames[1], false);
+          const mask = channel(s.mask, true);
+          const marginX = Math.ceil(s.limitX / step) + 1,
+            marginY = Math.ceil(s.limitY / step) + 1;
+          // A regular sampling grid can hit just one side of every edge (fences,
+          // windows, tile seams). Vary the phase in each cell at larger sizes.
+          const stride = Math.max(1, Math.floor(Math.sqrt((w * h) / 24000)));
+          const samples = [];
+          let seed = 1;
+          for (let y = marginY; y <= h - marginY - stride; y += stride) {
+            for (let x = marginX; x <= w - marginX - stride; x += stride) {
+              seed = (seed * 16807) % 2147483647;
+              const i = (y + seed % stride) * w + x + ((seed >>> 8) % stride);
+              if (mask[i] || mask[i - 1] || mask[i + 1] || mask[i - w] || mask[i + w]) continue;
+              const contrast = Math.abs(base[i - 1] - base[i + 1]) + Math.abs(base[i - w] - base[i + w]);
+              if (contrast >= 10) samples.push(i);
+            }
+          }
+          if (samples.length < 40) return null;
+          function score(x, y) {
+            const offset = x + y * w;
+            let error = 0;
+            for (const i of samples) error += Math.min(40, Math.abs(base[i] - other[i - offset]));
+            return error / samples.length;
+          }
+          const radiusX = first ? marginX : 2,
+            radiusY = first ? marginY : 2;
+          const cx = dx / step, cy = dy / step;
+          const original = score(0, 0);
+          let best = original,
+            bx = 0,
+            by = 0;
+          for (let y = cy - radiusY; y <= cy + radiusY; y++) {
+            for (let x = cx - radiusX; x <= cx + radiusX; x++) {
+              if (Math.abs(x * step) > s.limitX || Math.abs(y * step) > s.limitY) continue;
+              const value = score(x, y);
+              if (value < best || (value === best && x * x + y * y < bx * bx + by * by)) {
+                best = value;
+                bx = x;
+                by = y;
+              }
+            }
+          }
+          dx = bx * step;
+          dy = by * step;
+          first = false;
+          if (step === 1 && (best > 18 || original - best < Math.max(1.5, original * 0.18))) return null;
+        }
+        return [dx, dy];
+      }
+
+      function shift(s, dx, dy) {
+        changed(s);
+        s.area.dx = clamp(dx, -s.limitX, s.limitX);
+        s.area.dy = clamp(dy, -s.limitY, s.limitY);
+        sync(s);
+        compose(s);
+      }
+      for (const button of all('[data-shift]')) {
+        button.addEventListener('click', () => {
+          const [dx, dy] = button.dataset.shift.split(',').map(Number);
+          shift(active, active.area.dx + dx, active.area.dy + dy);
+        });
+      }
+      $('#resetShift').addEventListener('click', () => shift(active, 0, 0));
+      $('#align').addEventListener('click', () => {
+        const s = active;
+        const offset = estimateTranslation(s);
+        if (!offset) {
+          warn('noMatch');
+          return;
+        }
+        shift(s, ...offset);
+        toast('aligned');
+      });
+
+      // Adapted from components/file-export.html. The extension is controlled by
+      // the app. Normalization happens on export, leaving the input draft intact.
+      function safeStem(value, fallback = 'time-brush') {
+        let base = value
+          .slice(0, 512)
+          .replace(/[\\/:*?"<>|\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, '-')
+          .trim()
+          .replace(/[. ]+$/g, '')
+          .replace(/(?:\.png)+$/i, '')
+          .trim()
+          .replace(/^[. ]+|[. ]+$/g, '');
+        base = base.replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\s*(\.|$))/i, '$1-file');
+        const chars = Array.from(base.slice(0, 240)).slice(0, 120);
+        const encoder = new TextEncoder();
+        while (chars.length && encoder.encode(chars.join('') + '.png').length > 240) chars.pop();
+        return chars.join('').replace(/[. ]+$/g, '') || fallback;
+      }
+
+      function releaseDownload(url) {
+        if (downloadUrls.delete(url)) URL.revokeObjectURL(url);
+      }
+      function download(blob, name) {
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        downloadUrls.add(url);
+        try {
+          link.download = name;
+          link.href = url;
+          link.hidden = true;
+          document.body.append(link);
+          link.click();
+        } finally {
+          link.remove();
+          setTimeout(() => releaseDownload(url), 60000);
+        }
+      }
+
+      filename.addEventListener('input', () => {
+        active.dirty = true;
+        active.revision++;
+        AppToast.dismiss();
+      });
+      $('#save').addEventListener('click', async () => {
+        const s = active;
+        if (!ready(s) || s.saving || s.gesture) return;
+        const revision = s.revision;
+        const name = safeStem(filename.value, s.defaultName) + '.png';
+        s.saving = true;
+        sync(s);
+        try {
+          const blob = await new Promise((resolve) => s.output.toBlob(resolve, 'image/png'));
+          if (!ready(s) || revision !== s.revision || s.gesture) return;
+          if (!blob?.size || blob.type !== 'image/png') throw new Error('png');
+          download(blob, name);
+          toast('downloaded');
+        } catch {
+          if (current(s) && revision === s.revision) warn('downloadFailed');
+        } finally {
+          if (current(s)) {
+            s.saving = false;
+            sync(s);
+          }
+        }
+      });
+      window.addEventListener('pagehide', (event) => {
+        for (const url of downloadUrls) releaseDownload(url);
+        if (!event.persisted) dispose(active);
+      });
+
+      void openSource();
+
+      // Original illustrated clip. The static landscape is painted once per sample session.
+      function makeSample() {
+        const backdrop = canvas(1280, 720),
+          g = backdrop.getContext('2d');
+        let seed = 4621;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return seed / 2147483647;
+        };
+        function ink(c) {
+          const p = (d, fill, stroke, width = 1) => {
+            let a = new Path2D(d);
+            if (fill) {
+              c.fillStyle = fill;
+              c.fill(a);
+            }
+            if (stroke) {
+              c.strokeStyle = stroke;
+              c.lineWidth = width;
+              c.lineCap = 'round';
+              c.lineJoin = 'round';
+              c.stroke(a);
+            }
+          };
+          const r = (x, y, w, h, k, t = 0) => {
+            c.fillStyle = k;
+            c.beginPath();
+            if (t && c.roundRect) c.roundRect(x, y, w, h, t);
+            else c.rect(x, y, w, h);
+            c.fill();
+          };
+          const e = (x, y, rx, ry, k, ang = 0) => {
+            c.fillStyle = k;
+            c.beginPath();
+            c.ellipse(x, y, rx, ry, ang, 0, Math.PI * 2);
+            c.fill();
+          };
+          const grad = (y, z, ...cs) => {
+            const a = c.createLinearGradient(0, y, 0, z);
+            cs.forEach((k, i) => a.addColorStop(i / (cs.length - 1), k));
+            return a;
+          };
+          return { p, r, e, grad };
+        }
+        const { p, r, e, grad } = ink(g);
+        r(0, 0, 1280, 375, grad(0, 350, '#54b5d5', '#a4dce5', '#ffedc3'));
+        e(1003, 119, 64, 64, '#fff2c3');
+        e(1003, 119, 78, 78, '#ffeab026');
+        for (let i = 0; i < 30; i++) {
+          const x = rand() * 1380 - 50,
+            y = 75 + rand() * 175;
+          e(x, y, rand() * 74 + 20, rand() * 4 + 1, '#ffffff29');
+        }
+        function cloud(x, y, s) {
+          g.save();
+          g.translate(x, y);
+          g.scale(s, s);
+          p('M0 0Q15-10 46-11Q57-27 82-20Q107-68 145-39Q151-35 154-30Q185-34 193-14Q226-14 263 0Z', '#fff8dd');
+          p('M64-2Q95-7 128-6Q148-13 165-8L221-3Z', '#ffe5bf');
+          e(189, 7, 91, 2, '#fffae6');
+          g.restore();
+        }
+        cloud(73, 164, 1.05);
+        cloud(834, 201, 0.55);
+        cloud(1050, 154, 1.1);
+        cloud(310, 96, 0.52);
+        p(
+          'M102 329C315 300 465 212 578 95L601 88L628 91L648 83L690 90C784 181 916 266 1182 327L1182 380H102Z',
+          grad(84, 350, '#618db3', '#577f9d', '#79acc1'),
+        );
+        p('M330 268L517 164L578 95L600 88L617 99L551 190L481 214Z', '#719db9');
+        p(
+          'M635 92L647 84L690 90Q775 177 902 237L790 206L723 166L798 235L693 191L670 158L670 201L630 152Z',
+          '#50759a',
+        );
+        p(
+          'M438 214Q518 164 578 95L601 88L628 91L648 83L690 90Q750 153 838 202L779 181L792 200L738 173L705 136L714 166L697 159L675 132L682 175L652 158L627 200L637 134L600 153L582 183L568 179L537 210L561 169L544 165L509 192L530 165L487 204L486 193Z',
+          '#fff8e9',
+        );
+        p(
+          'M621 93L648 83L690 90L731 132L699 117L698 130L671 111L677 133L648 113L646 137L634 119L593 147Z',
+          '#d7e9ef',
+        );
+        for (let i = 0; i < 46; i++) {
+          const x = 405 + rand() * 434,
+            y = 212 + rand() * 57,
+            dx = (x - 616) * 0.4;
+          p('M' + x + ' ' + y + ' l' + dx + ' ' + (10 + rand() * 40), null, '#d2e9e724', rand() * 3 + 1);
+        }
+        p(
+          'M0 221Q161 185 288 254T553 312Q640 288 687 303Q776 319 868 267Q970 217 1031 238Q1103 256 1280 198V393H0Z',
+          '#75a8ac',
+        );
+        p(
+          'M0 230Q114 223 218 265Q275 283 414 323Q522 369 698 334Q928 298 1026 283Q1181 225 1280 256V374H0Z',
+          '#478592',
+        );
+        p('M0 296Q130 251 319 321Q559 391 741 352Q1056 308 1280 274V388H0Z', '#2d6774');
+        for (let i = 0; i < 135; i++) {
+          const x = rand() * 1280,
+            y = 348 + rand() * 23;
+          if (x > 485 && x < 726) continue;
+          const w = rand() * 17 + 5,
+            h = rand() * 12 + 5;
+          r(x, y - h, w, h, ['#f3d8b0', '#c9e2d4', '#83b8ae'][i % 3]);
+          r(x - 2, y - h - 3, w + 4, 3, '#346476');
+          r(x + 2, y - h + 3, 2, 4, '#4c8588');
+        }
+        for (let i = 0; i < 60; i++) {
+          let x = rand() * 1280;
+          e(x, 368 - rand() * 6, rand() * 26 + 8, 9 + rand() * 7, '#2c7075');
+        }
+        r(0, 370, 1280, 160, grad(370, 535, '#72c5c8', '#45a6b0', '#267a8e'));
+        for (let i = 0; i < 420; i++) {
+          const x = rand() * 1280,
+            y = 371 + rand() * 140;
+          e(
+            x,
+            y,
+            4 + rand() * 31,
+            0.6 + rand() * 1.2,
+            Math.abs(x - 992) < rand() * 145 ? '#fff3baaa' : i % 2 ? '#0d667a35' : '#dcf4dc6b',
+          );
+        }
+        for (let i = 0; i < 18; i++)
+          e(
+            846 + (i % 2 ? 69 : -69) + (rand() - 0.5) * 15,
+            420 + rand() * 54,
+            rand() * 18 + 5,
+            1 + rand() * 2,
+            '#a94b4066',
+          );
+        g.save();
+        g.translate(842, 266);
+        p('M-73 32l18 0-8 120-23 0ZM73 32l-18 0 8 120 23 0Z', '#c32f27');
+        p('M-73 32l10 0-10 120-13 0ZM65 32l8 0 13 120-13 0Z', '#fa652c');
+        r(-115, 32, 230, 13, '#dc4222');
+        r(-104, 63, 208, 10, '#e74224');
+        r(-11, 35, 22, 32, '#cb351a');
+        r(-6, 43, 12, 20, '#163e4a');
+        p('M-134 5Q-61 31 0 25Q65 31 134 5L118 26Q4 53-118 26Z', '#b43727');
+        p('M-140 -8Q-57 10 0 7Q78 10 140 -8L128 9Q0 38-128 9Z', '#163f4a');
+        p('M-129 10Q0 39 129 10L119 20Q0 47-119 20Z', '#fd6532');
+        r(-87, 135, 25, 18, '#254559');
+        r(62, 135, 25, 18, '#254559');
+        g.restore();
+        for (let i = 0; i < 7; i++) e(840 + rand() * 154 - 77, 417 + rand() * 12, 8 + rand() * 17, 1.3, '#ffeabf87');
+        function gull(x, y, s) {
+          g.save();
+          g.translate(x, y);
+          g.scale(s, s);
+          p('M-17 -4Q-5 -6 0 3Q8 -8 19 -7', null, '#2d6171', 2.5);
+          g.restore();
+        }
+        gull(868, 96, 0.8);
+        gull(922, 55, 0.54);
+        gull(844, 71, 0.44);
+        function tree(x, y, sz) {
+          g.save();
+          g.translate(x, y);
+          g.scale(sz, sz);
+          p('M-6 0L-3-130H3L7 0Z', '#204c49');
+          for (let j = 0; j < 5; j++) {
+            const k = j % 2 ? '#235b53' : '#27665d';
+            g.save();
+            g.translate(j % 2 ? 1 : -2, -160 + 23 * j);
+            g.scale(0.42 + j * 0.14, 0.84);
+            p('M0 -43L-25 -1L-14 -5L-49 33L-26 29L-66 60Q-32 62 0 51Q52 65 63 53L29 23L43 25L11-6L24-2Z', k);
+            p('M0 -43L-25 -1L-14 -5L-49 33L-26 29L-66 60L-19 41L7 22L-18 26Z', '#49856a');
+            g.restore();
+          }
+          g.restore();
+        }
+        for (let i = 0; i < 8; i++) tree(1140 + rand() * 179, 446 + rand() * 20, 0.6 + rand() * 0.7);
+        for (let i = 0; i < 10; i++) tree(rand() * 186, 455, 0.6 + rand() * 0.75);
+        r(0, 469, 1280, 81, '#56737b');
+        r(0, 466, 1280, 8, '#d9d7bc');
+        for (let i = 0; i < 1280; i += 131) {
+          r(i, 439, 8, 30, '#ebead6');
+          r(i + 5, 439, 4, 30, '#678e92');
+        }
+        r(0, 438, 1280, 6, '#f5efd7');
+        r(0, 443, 1280, 3, '#8cafa9');
+        for (let x = 0; x < 1280; x += 180) r(x, 508, 95, 4, '#fff1c3');
+        r(0, 545, 1280, 14, '#e5d7ba');
+        r(0, 559, 1280, 29, '#3e6266');
+        r(0, 587, 1280, 135, '#b67d55');
+        for (let i = 0; i < 86; i++) {
+          const x = rand() * 1280,
+            y = rand() * 120 + 590;
+          r(x, y, rand() * 206 + 5, rand() * 3 + 1, i % 3 ? '#f4c1855c' : '#714a4373');
+        }
+        r(0, 648, 1280, 7, '#744637');
+        r(0, 655, 1280, 5, '#e5a366');
+        for (let x = 57; x < 1280; x += 240) {
+          p('M' + x + ' 587l-19 61m-4 12l-27 60', null, '#744637', 4);
+          e(x - 4, 602, 5, 3, '#724636');
+        }
+        p('M-5 2Q172 38 360 2Q253 63 65 55Q143 85 191 148Q128 102 0 75Z', '#193d43');
+        for (let i = 0; i < 120; i++) {
+          const x = rand() * 385 - 30,
+            y = rand() * (164 - 0.34 * x) - 25;
+          e(
+            x,
+            y,
+            17 + rand() * 27,
+            6 + rand() * 15,
+            ['#15474a', '#216258', '#3b7760', '#286351', '#649665'][i % 5],
+            rand() * 0.8 - 0.4,
+          );
+        }
+        for (let i = 0; i < 48; i++) {
+          const x = 1130 + rand() * 198,
+            y = 564 + rand() * 102;
+          e(
+            x,
+            y,
+            rand() * 27 + 18,
+            8 + rand() * 6,
+            ['#15474a', '#235c52', '#42825d', '#77a75e'][i % 4],
+            rand() * 2 - 1,
+          );
+        }
+        for (let i = 0; i < 20; i++) {
+          let x = 1160 + rand() * 140,
+            y = 565 + rand() * 65;
+          e(x, y, 6, 5, '#ffcd64');
+          e(x + 1, y - 1, 2, 2, '#ef7738');
+        }
+        for (let i = 0; i < 22500; i++) {
+          const x = rand() * 1280,
+            y = rand() * 720;
+          r(x, y, rand() * 2 + 1, 1, i % 2 ? '#ffffff15' : '#2235360b');
+        }
+        return (c, t) => {
+          c.save();
+          c.scale(c.canvas.width / 1280, c.canvas.height / 720);
+          c.drawImage(backdrop, 0, 0);
+          const { p, r, e, grad } = ink(c);
+          c.save();
+          c.translate(594 + (t - 2.5) * 558, 325);
+          e(222, 195, 248, 15, '#1c3d4a69');
+          r(0, 4, 460, 178, '#913c31', 22);
+          r(0, 1, 459, 159, '#f9e1ad', 20);
+          r(22, 0, 356, 6, '#f8c284', 4);
+          r(4, 100, 453, 66, '#dd4e32');
+          r(3, 149, 454, 12, '#b63528');
+          r(6, 104, 450, 8, '#f98545');
+          r(3, 169, 461, 10, '#e8ded0', 4);
+          r(2, 179, 463, 5, '#273f44', 2);
+          r(10, 29, 435, 65, '#233c49', 7);
+          for (let i = 0; i < 6; i++) {
+            let x = 16 + i * 60;
+            r(x, 34, 52, 55, grad(34, 90, '#5895a9', '#9bc5bf'), 4);
+            p('M' + x + ' 89 l30 -55 h13 l-28 55Z', '#ffffff46');
+            r(x + 1, 70, 50, 2, '#41778a');
+            e(x + 31, 72, 8, 9, '#315665');
+            r(x + 19, 79, 23, 10, '#315665', 3);
+          }
+          r(377, 34, 62, 55, grad(34, 89, '#458294', '#a2ced0'), 4);
+          p('M390 89L421 34H436L407 89Z', '#e8faff77');
+          r(57, 10, 142, 15, '#233d46', 3);
+          c.fillStyle = '#fff2ca';
+          c.font = 'bold 10px sans-serif';
+          c.fillText('LAKE  •  EXPRESS     07', 70, 21);
+          r(303, 27, 68, 141, '#273e47', 4);
+          r(308, 34, 27, 122, '#77a2ab', 3);
+          r(339, 34, 26, 122, '#6b99a5', 3);
+          r(337, 94, 30, 6, '#203e44');
+          r(306, 94, 30, 6, '#203e44');
+          r(17, 123, 61, 5, '#ad3827');
+          r(17, 133, 61, 4, '#ad3827');
+          r(425, 126, 32, 12, '#f7edc6', 4);
+          r(0, 124, 10, 18, '#fb9c52', 3);
+          for (let x of [96, 391]) {
+            e(x, 174, 36, 35, '#933733');
+            e(x, 177, 30, 30, '#20363e');
+            e(x, 177, 16, 16, '#8aa4a5');
+            e(x, 177, 11, 11, '#e3dac5');
+            e(x, 177, 5, 5, '#3a545b');
+          }
+          p('M135 143l26-25 12 13 19-18 34 30Z', '#ffdc91');
+          c.font = 'bold 13px sans-serif';
+          c.fillStyle = '#ffe8ba';
+          c.fillText('湖 畔 交 通', 231, 140);
+          c.restore();
+          const look = Math.max(-1, Math.min(1, (2.5 - t) * 0.82));
+          e(293, 631, 219, 28, '#633d315c');
+          p('M267 600Q148 661 73 602Q10 551 63 493Q92 465 110 494Q119 509 94 534Q61 575 174 571Z', '#ae5629');
+          p('M280 593Q161 636 84 590Q28 547 73 501', null, '#e1903f', 36);
+          p('M69 562L94 549M114 591L126 567M161 603L167 578', null, '#ae5629', 14);
+          p(
+            'M197 625C130 590 166 489 217 423Q287 372 378 411Q421 458 426 566Q456 600 419 625Z',
+            grad(425, 636, '#cb6028', '#f4a144'),
+          );
+          p('M225 461Q254 485 273 535L291 611Q251 630 254 585Q223 511 190 504Z', '#b55426');
+          p('M239 444Q232 484 272 509Q290 535 285 601L395 614Q398 530 360 471Z', '#fff4d7');
+          p('M183 534Q241 535 255 598L369 604L390 634H179Q137 622 183 534Z', '#ef9940');
+          p('M258 632Q250 600 286 595Q328 602 323 635Z M358 630Q352 594 389 593Q432 598 427 632Z', '#fff0cd');
+          p('M281 616L279 631M300 617L301 632M384 618L382 631M402 617L403 630', null, '#cb8f63', 3);
+          p('M225 448Q313 499 401 444L393 471Q325 510 234 477Z', '#215b58');
+          e(338, 491, 17, 18, '#a85c29');
+          e(338, 487, 16, 16, '#ffc753');
+          e(335, 481, 6, 4, '#fff3c1');
+          c.save();
+          c.translate(309, 357);
+          c.rotate(look * 0.12);
+          p(
+            'M-132-18Q-156-111-143-158Q-137-180-60-105Q-9-126 55-108Q120-181 131-158Q145-105 121-21Q156 83 28 108Q-38 125-107 77Q-161 47-132-18Z',
+            grad(-155, 96, '#ffbf65', '#f29a42', '#df7b36'),
+          );
+          p('M-119-46Q-133-117-129-134L-76-90Z M113-48Q124-120 116-134L73-87Z', '#cc6952');
+          p('M-113-66L-122-116L-85-88ZM111-73L112-118L84-86Z', '#f09880');
+          p(
+            'M-48-105L-31-58L-15-112L-27-113ZM-4-114L5-48L20-114ZM39-110L39-58L62-102ZM-135-4L-82 14L-141 19ZM-137 36L-77 38L-121 56ZM129-4L80 11L135 21ZM133 32L83 34L121 54Z',
+            '#b9582b',
+          );
+          c.save();
+          c.translate(look * 24, Math.abs(look) * -5);
+          p('M-103 66Q-53 49-29 16Q0-21 25 11Q54 50 91 66Q61 106 8 108Q-59 108-103 66Z', '#fff3d4');
+          for (let s of [-1, 1]) {
+            const x = s * 59;
+            e(x, 0, 19, 24, '#253e3d');
+            e(x + look * 6, -2, 13, 21, '#112d35');
+            e(x - 6 + look * 7, -10, 6, 7, '#fffbe2');
+            e(x + 6 + look * 7, 9, 2.7, 2.7, '#f5e5b4');
+            e(s * 81, 30, 14, 6, '#ef8054');
+            for (let j = 0; j < 3; j++)
+              p(
+                'M' +
+                  s * 50 +
+                  ' ' +
+                  (41 + j * 10) +
+                  'Q' +
+                  s * 102 +
+                  ' ' +
+                  (29 + 18 * j) +
+                  ' ' +
+                  s * 163 +
+                  ' ' +
+                  (35 + j * 26),
+                null,
+                '#513a32',
+                3.3,
+              );
+          }
+          p('M-14 26Q0 21 14 26Q11 37 0 40Q-12 35-14 26Z', '#7a3d35');
+          p('M0 39L0 49Q-9 63-25 52M0 49Q12 64 25 51', null, '#493635', 4);
+          c.restore();
+          c.restore();
+          c.restore();
+        };
+      }
+      // APP:SCRIPT:END
+    })();
+  </script>
+  <script data-bk-info-actions>
+    // Only public build metadata belongs on the clipboard.
+    (() => {
+      'use strict';
+      const panel = document.querySelector('[data-bk-panel="help"]');
+      const about = panel.querySelector('[data-bk-about]');
+      const info = about.querySelector('[data-bk-info]');
+      const copy = info.querySelector('[data-bk-copy]');
+      const status = info.querySelector('[role="status"]');
+      const selection = info.querySelector('[data-bk-select]');
+      let action = 0;
+      const japanese = () => document.documentElement.lang.startsWith('ja');
+      function clearFeedback() {
+        action++;
+        selection.hidden = true;
+        selection.value = '';
+        status.textContent = '';
+      }
+      function showBuildTime() {
+        const stamp = about.querySelector('#builtAt, #buildDate, #buildTime, #appBuildUtc, #buildMeta, [data-bk-time]');
+        if (stamp) stamp.textContent = info.dataset.built;
+      }
+      about.addEventListener('toggle', () => {
+        if (about.open) showBuildTime();
+        else clearFeedback();
+      });
+      about.querySelector('summary').addEventListener('click', showBuildTime);
+      function resetAbout() {
+        clearFeedback();
+        about.open = false;
+        about.querySelectorAll('details[open]').forEach(node => { node.open = false; });
+      }
+      panel.addEventListener('close', resetAbout);
+      if (panel.tagName !== 'DIALOG') {
+        new MutationObserver(() => {
+          if (!panel.getClientRects().length) resetAbout();
+        }).observe(panel, {attributes:true, attributeFilter:['hidden','class','style','aria-hidden']});
+      }
+      copy.addEventListener('click', async () => {
+        clearFeedback();
+        const current = action;
+        const {name, version, built, variant, revision} = info.dataset;
+        const text = [name, 'v' + version, built, variant, revision].filter(Boolean).join(' / ');
+        try {
+          await navigator.clipboard.writeText(text);
+          if (action === current) status.textContent = japanese() ? 'コピーしました' : 'Copied';
+        } catch {
+          if (action !== current || !about.open) return;
+          status.textContent = japanese() ? '選択した文字を手動でコピーしてください。' : 'Copy the selected text manually.';
+          selection.setAttribute('aria-label', japanese() ? 'バージョン情報' : 'Version info');
+          selection.value = text;
+          selection.hidden = false;
+          selection.focus();
+          selection.select();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

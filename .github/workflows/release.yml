@@ -9,6 +9,7 @@ on:
       - scripts/package-release.cjs
       - scripts/publish-release.cjs
       - .github/workflows/release.yml
+      - .github/workflows/verify-webkit-media.yml
   push:
     branches: [main]
     paths:
@@ -17,6 +18,7 @@ on:
       - scripts/package-release.cjs
       - scripts/publish-release.cjs
       - .github/workflows/release.yml
+      - .github/workflows/verify-webkit-media.yml
   workflow_dispatch:
 
 permissions:
@@ -95,8 +97,15 @@ jobs:
           path: release/
           if-no-files-found: error
           retention-days: 7
-  publish:
+  webkit-media:
     needs: validate
+    if: needs.validate.outputs.configured == 'true'
+    uses: ./.github/workflows/verify-webkit-media.yml
+    with:
+      artifact: standalone-release-${{ github.sha }}
+      stem: time-brush
+  publish:
+    needs: [validate, webkit-media]
     if: needs.validate.outputs.configured == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
